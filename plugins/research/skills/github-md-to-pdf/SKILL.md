@@ -14,6 +14,11 @@ The script is `scripts/md_to_pdf.py` in this skill, and the same file is
 `src/md_to_pdf.py` in `billpage/wpmw`. The repository copy is the source of
 truth: when either is improved, port the change to the other.
 
+The bundled copy is byte-identical to wpmw's `src/md_to_pdf.py` at commit
+`4128ad9` (2026-10-29), compared on 2026-10-31. Repositories scaffolded from
+wpmw (for example `billpage/oziewicz`) carry a copy that differs only in the
+import line for their own output-path helper.
+
 ## Why this needs its own approach
 
 Markdown math comes in six forms. GitHub's
