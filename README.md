@@ -29,7 +29,13 @@ claude plugin validate .                                 # after every edit
 
 ## Rules
 
-- `main` is protected. Changes arrive through pull requests that Bill merges.
+- `main` is **not** protected by GitHub settings: the repository is private,
+  and branch protection on private repositories needs a paid GitHub plan. The
+  rule is a convention. Claude never pushes to `main`; it pushes a
+  `claude/<topic>` branch, and Bill reviews and merges the pull request. Nothing
+  technical stops a direct push, so the guarantee is only as strong as that
+  instruction. If the plan changes, protect `main` ("Require a pull request
+  before merging") and edit this line.
 - Bump `version` in `plugins/research/.claude-plugin/plugin.json` with each
   merged change. I have not verified whether Claude Code needs the bump to
   deliver an update.
@@ -40,15 +46,16 @@ claude plugin validate .                                 # after every edit
 ## Provenance and known drift
 
 Exported on 2026-10-31 from the copies of the skills that claude.ai synced,
-byte for byte; only `marketplace.json`, `plugin.json` and this README are new.
-Two bundled scripts differ from their originals in `billpage/wpmw`:
+byte for byte; `marketplace.json`, `plugin.json` and this README are new. Two
+bundled scripts had fallen behind their originals in `billpage/wpmw`:
 
+- `pptx-voiceover` shipped an older, PowerPoint-only `pptx_voiceover.py` that its
+  own text says `voiceover.py` replaced. Resolved in version 0.1.1: the bundled
+  copy is removed, the skill downloads wpmw's `src/narration/voiceover.py`
+  (checked at wpmw commit `4128ad9`, 2026-10-29), and its documentation covers
+  that script's later options.
 - `github-md-to-pdf/scripts/md_to_pdf.py` is older than `wpmw/src/md_to_pdf.py`.
   wpmw's version adds `--latex-fences`, handling of escaped brackets and more
   glyph mappings. The skill's text says the two are the same file and that the
   wpmw copy is the source of truth, so the fix is to refresh the skill's copy.
-- `pptx-voiceover/scripts/pptx_voiceover.py` (19 KB) is a different, smaller
-  program than `wpmw/src/narration/voiceover.py` (55 KB), while the skill's
-  text tells the reader to download the latter.
-
-Neither has been reconciled. Each needs a decision, then a pull request.
+  Not done yet.
