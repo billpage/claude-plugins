@@ -24,8 +24,8 @@ Prefer the web page when the deck is going to someone else: LibreOffice cannot
 pause or rewind embedded audio in Slide Show and plays it unreliably, Keynote
 ignores it, and PowerPoint for the web is the only PowerPoint on Linux.
 
-`voiceover.py` supersedes the older `scripts/pptx_voiceover.py` (PowerPoint
-only); its PowerPoint output is the same code.
+`voiceover.py` replaced an older PowerPoint-only script, `pptx_voiceover.py`,
+which this skill no longer ships; the PowerPoint output is the same code.
 
 ## Get the script
 
@@ -38,7 +38,10 @@ python3 voiceover.py --help
 ```
 
 If it cannot be fetched, ask the user to attach `src/narration/voiceover.py`
-from their clone. Do not rewrite it from memory. In the WPMW repository itself,
+from their clone. Do not rewrite it from memory. `python3 voiceover.py --help`
+is the authoritative list of options, and its epilog explains retries, resuming
+and click repairs; this skill covers the options the workflow uses and can lag
+behind the script. In the WPMW repository itself,
 `src/narration/narrate.sh` runs it with the project's defaults and
 `src/narration/publish_narrated.sh` publishes a checked page (see
 `src/narration/README.md`).
@@ -49,8 +52,10 @@ from their clone. Do not rewrite it from memory. In the WPMW repository itself,
   notes master); slide pictures rendered with LibreOffice (`soffice`) and
   `pdftoppm` (poppler-utils).
 - **A slides page** of the form the WPMW deck pages use: `<div id="stage">`
-  holding one `<section class="slide">` per slide, and a script with
-  `const NOTES = [...]`. The page's own slides are reused, so text stays sharp.
+  holding one `<section class="slide">` per slide, a `<div id="notes">` after
+  the stage (the script stops with an error without it), and a script with
+  `const NOTES = [...];`. The page's own slides are reused, so text stays sharp.
+  A page that is already narrated is refused; give it the plain slides page.
 
 Confirm the deck has speaker notes first. Slides without notes get no audio; if
 none have notes there is nothing to narrate, so offer to write notes.
@@ -60,6 +65,7 @@ none have notes there is nothing to narrate, so offer to write notes.
 | `--tts` | Quality | Needs | Use when |
 |---|---|---|---|
 | `edge` (default) | natural neural voice | `pip install edge-tts`, internet to Microsoft's speech service, no API key | the user's own machine |
+| `piper` | offline neural, steadier than `edge`, a little less natural | `pip install piper-tts`; a voice of about 60 MB is downloaded on first use (may be blocked in the sandbox) | Edge stalls or refuses; use it for a whole deck, since its voice differs from Edge's |
 | `flite` | robotic, offline | `flite`, `ffmpeg` | no internet and a robotic voice is acceptable |
 | `silent` | none | `ffmpeg` | checking layout, embedding and click targets |
 
@@ -87,9 +93,12 @@ pip install edge-tts python-pptx lxml     # python-pptx and lxml only for .pptx 
    visible, and read the per-slide status lines. `--reencode 32` (ffmpeg, mono)
    keeps an hour of speech near 20 MB of page, under common email limits; `24`
    is smaller still.
-3. **Listen and fix**: add pronunciations and render again. After changes to the
-   slides only, `--reuse-audio` rebuilds without synthesising. To redo one
-   slide, replace `audio/slide_NN.mp3` and use `--reuse-audio`.
+3. **Listen and fix**: add pronunciations and render again. A slide whose text,
+   voice and rate are unchanged keeps its clip (`audio/slide_NN.txt` records what
+   it was made from), so a re-run after a failure or a pronunciation fix
+   synthesises only the affected slides. After changes to the slides only,
+   `--reuse-audio` rebuilds without synthesising. `--resynth 14` (or `5,14`; with
+   no number, every slide) makes the listed slides again even if unchanged.
 4. **Optional PowerPoint**: `--pptx exported.pptx` (with a page source; same
    slide count) or `--pptx` alone with a `.pptx` source.
 5. **Check** the result: open the page in a browser (in the sandbox, headless
@@ -98,13 +107,37 @@ pip install edge-tts python-pptx lxml     # python-pptx and lxml only for .pptx 
    its own speaker glyph and may not play the audio, which is expected). Deliver
    the page, and the `.pptx` if made.
 
-Options: `-d/--outdir` (default `./<name>_narration/`), `--name`, `--voice`
+Options: `--tts {edge,flite,piper,silent}`, `-d/--outdir` (default
+`./<name>_narration/`), `--name`, `--reencode KBPS`, `--voice`
 (edge: `en-US-AndrewNeural` default, `en-US-GuyNeural`,
 `en-US-ChristopherNeural`, `en-US-JennyNeural`, `en-GB-RyanNeural`;
 `edge-tts --list-voices`), `--rate "+8%"` or `"-5%"` (edge only), `--link`
 (page refers to `audio/slide_NN.mp3` instead of embedding), `--no-html`,
 `--label "Listen"` or `--label ""` (PowerPoint label), `--label-color`
 (dark such as `1F2937` on light slides; the default grey suits dark ones).
+
+## When Edge misbehaves, and clicks
+
+The Edge voice is asked for at most about 1200 characters at a time (`--max-chars`).
+
+- **Stalls and refusals.** A request that stalls is abandoned after `--timeout`
+  seconds (default 60) and retried three times, 5, 20 and 60 s apart. If even the
+  first slide fails, Edge is refusing this machine and the run stops after two
+  slides. Exit status 3 means some slides have no audio; re-running keeps the
+  finished ones. `--pause SECONDS` is the wait between requests (script default 1;
+  a longer pause, such as 5, can avoid refusals at the cost of speed; WPMW's
+  `narrate.sh` uses 30). `--tts piper` is the fallback.
+- **Clicks.** Pieces are appended to make a slide's clip, and
+  `audio/slide_NN_joins.txt` (and the log) lists where they meet, so a click can
+  be checked against the joins. If clicks fall on joins, `--resynth N --max-chars 0`
+  sends slide N as one request, or `--join fade` decodes the pieces, fades 10 ms
+  at each join and encodes once (needs ffmpeg). If they fall elsewhere,
+  `--reuse-audio --declick` runs ffmpeg's `adeclick` on the page's copy of each
+  clip. Low thumps before words: `--reuse-audio --highpass 80` (60 if the voice
+  sounds thin, 100 if thumps remain). The clips in `audio/` are never modified by
+  `--declick` or `--highpass`. These effects are as measured in WPMW's
+  `src/narration/README.md`; they cannot be checked in the sandbox, which has no
+  Edge voice.
 
 ## What the script does to the text, and pronunciations
 
