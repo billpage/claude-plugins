@@ -54,8 +54,11 @@ bundled scripts had fallen behind their originals in `billpage/wpmw`:
   copy is removed, the skill downloads wpmw's `src/narration/voiceover.py`
   (checked at wpmw commit `4128ad9`, 2026-10-29), and its documentation covers
   that script's later options.
-- `github-md-to-pdf/scripts/md_to_pdf.py` is older than `wpmw/src/md_to_pdf.py`.
-  wpmw's version adds `--latex-fences`, handling of escaped brackets and more
-  glyph mappings. The skill's text says the two are the same file and that the
-  wpmw copy is the source of truth, so the fix is to refresh the skill's copy.
-  Not done yet.
+- `github-md-to-pdf/scripts/md_to_pdf.py` was older than `wpmw/src/md_to_pdf.py`
+  (no `--latex-fences`, no handling of escaped brackets, fewer glyph mappings),
+  although the skill's text already described those features. Resolved in
+  version 0.1.2: the bundled copy is now byte-identical to wpmw commit
+  `4128ad9`. Preprocessing was compared old against new on the 62 markdown files
+  of wpmw (no differences) and on a sample using the new features. The xelatex
+  stage was not run, because the sandbox lacks `ulem.sty`; run a real conversion
+  before relying on the new copy.

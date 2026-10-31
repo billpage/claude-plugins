@@ -1,17 +1,31 @@
 ---
 name: git-patch-bundle-workflow
-description: Use this skill whenever preparing a code, documentation, or figure contribution for a repository where Claude cannot push directly and a human maintainer applies changes by hand — i.e. any "gatekeeper" git workflow. Covers cloning and branching conventions, running the project's linter/checks before packaging, output-path helper conventions to avoid hardcoded paths, an optional orphan branch for binary/figure outputs, and the standard patch-bundle delivery format (source patch, optional binary-output patch, apply-and-push script). Trigger this any time the user asks to "package this up," "make a patch," "prepare a bundle," "deliver this for review," describes a maintainer/gatekeeper commit process, or when wrapping up a coding task in a project that has established this git-patch delivery pattern — even if not explicitly named. This is the repo-agnostic counterpart of any project-specific "github-workflow" skill; prefer a project-specific skill over this one if both are available for the current repo.
+description: Use this skill whenever preparing a code, documentation, or figure contribution for a repository with a human gatekeeper. Two delivery modes: a patch bundle when Claude cannot push (Mode A), or a pushed claude/<topic> branch and pull request when the repository is attached with push access (Mode B). Covers cloning and branching conventions, running the project's linter/checks before delivery, output-path helper conventions to avoid hardcoded paths, an optional orphan branch for binary/figure outputs, and the Mode A delivery format (source patch, optional binary-output patch, apply-and-push script). Trigger this any time the user asks to "package this up," "make a patch," "prepare a bundle," "deliver this for review," describes a maintainer/gatekeeper commit process, or when wrapping up a coding task in a project that has established this git-patch delivery pattern — even if not explicitly named. This is the repo-agnostic counterpart of any project-specific "github-workflow" skill; prefer a project-specific skill over this one if both are available for the current repo.
 ---
 
 # Git Patch-Bundle Contribution Workflow
 
-Some projects don't let Claude push commits directly — a human maintainer is the sole gatekeeper, and every change is handed over as a reviewable, applyable bundle of files instead. This skill is the general shape of that workflow, with the specifics filled in per project.
+Some projects don't let Claude push commits directly — a human maintainer is the sole gatekeeper, and every change is handed over as a reviewable, applyable bundle of files instead (Mode A). Where Claude has been given push access to a feature branch, the same gatekeeping works as a pull request (Mode B). This skill is the general shape of both, with the specifics filled in per project.
+
+## Choose the delivery mode
+
+- **Mode A, patch bundle.** Claude has no push access. Use the rest of this skill as written.
+- **Mode B, branch and pull request.** The repository is attached with push access. The maintainer, and only the maintainer, changes `$MAIN_BRANCH`, by merging a pull request. Claude never pushes to `$MAIN_BRANCH` in either mode.
+
+How is `$MAIN_BRANCH` protected? Say which, in the project's README or AI-USE statement, rather than leaving it implied:
+
+- *By GitHub settings* (branch protection or a ruleset requiring a pull request). On a private repository these need a paid GitHub plan; on a public one they are free. Settings are the owner's to change; Claude cannot.
+- *By convention only.* Nothing technical stops a direct push, so the guarantee is only as strong as the instruction. Claude still pushes only `claude/<topic>` branches.
+
+Add a row to the configuration table: `$MODE` = `A` or `B`.
 
 ## Project configuration
 
 Before using this skill in a given repository, establish these values. Check the project's own instructions, README, or CONTRIBUTING doc first. If they're undocumented, ask the user once, then treat the answers as fixed for the rest of the project (recording them in the project's own instructions, if possible, saves re-asking next time).
 
 If `$REPO` doesn't exist yet, that's the first thing to resolve — not just fill in. Confirm the desired owner/name and visibility (public/private) with the user, create it (`gh repo create <owner>/<name> --public` or `--private`, or via the host's web UI if `gh` isn't available), and only then work out the rest of the table: branch names, an output branch, and any helper conventions can't be decided until the repo exists to hold them.
+
+In Mode B the repository also needs a first commit on `$MAIN_BRANCH` before any pull request is possible (a pull request needs a base), so the owner makes one, even a one-line README, before Claude pushes a branch. Access is a separate step: the host's Claude app must be granted the repository (even to see a private one), and an attach with push access should report that a push check passed before work starts.
 
 | Variable | Meaning | Example |
 |---|---|---|
@@ -23,12 +37,13 @@ If `$REPO` doesn't exist yet, that's the first thing to resolve — not just fil
 | `$OUTPUT_HELPER` | *optional* — output-path helper module/functions, if the project has one | `wpmwlib.wpmw_utils` (`output_path`, `docs_path`) |
 | `$LINT_CMD` | command that runs the project's linter or checks, if any | `PYTHONPATH=src python3 -m wpmwlib.check_md_math` |
 | `$AUTHOR` | git author identity to use for generated commits | `Claude <claude@anthropic.invalid>` |
+| `$MODE` | delivery mode (see above) | `A` or `B` |
 
 Not every project needs every row — plenty of repos have no `$OUTPUT_BRANCH` and no `$OUTPUT_HELPER`. Skip the sections below that depend on a variable the project doesn't define.
 
 ## Step 0: clone fresh, branch, and lint
 
-Start every contribution from a fresh clone (or an up-to-date checkout) of `$MAIN_BRANCH`, and do the work on a feature branch — never commit the change directly to local `$MAIN_BRANCH`, since the patch is generated by diffing the feature branch against it.
+Start every contribution from a fresh clone (or an up-to-date checkout) of `$MAIN_BRANCH`, and do the work on a feature branch — never commit the change directly to local `$MAIN_BRANCH` (in Mode A the patch is generated by diffing the feature branch against it; in Mode B the branch is what gets pushed). A clone made while the repository was empty has no remote-tracking branch for a `$MAIN_BRANCH` that was created afterwards: fetch it explicitly before branching.
 
 Before producing any patch, run `$LINT_CMD` (if defined) against the changed files and fix anything it flags. A patch that fails the project's own linter isn't ready to hand to the maintainer — catching this before packaging saves a review round-trip. If the project has no dedicated linter, run its normal test suite instead; if there's genuinely no automated check, do a manual pass over the diff for obvious issues (stray debug output, TODO markers, inconsistent style) before moving on.
 
@@ -61,8 +76,8 @@ git worktree add $WORKTREE $OUTPUT_BRANCH
 **Producing keeper outputs locally**, pointing the output helper at the worktree:
 
 ```bash
-export WPMW_OUTPUT=./output      # or whatever env var the project's $OUTPUT_HELPER reads
-export WPMW_DOCS=$WORKTREE
+export <PREFIX>_OUTPUT=./output      # the env vars the project's $OUTPUT_HELPER reads (wpmw: WPMW_OUTPUT, WPMW_DOCS)
+export <PREFIX>_DOCS=$WORKTREE
 python src/my_script.py
 ```
 
@@ -74,7 +89,7 @@ python src/my_script.py
 
 If Claude generates outputs inside its own container, write them somewhere outside the cloned source tree first, then copy them into `$WORKTREE` before producing the output-branch patch — don't pollute the cloned source tree with files that aren't meant to live on `$MAIN_BRANCH`.
 
-## Delivering a contribution: the patch bundle
+## Mode A: delivering a contribution as a patch bundle
 
 Once Step 0 (fresh branch + lint) is done, the standard deliverable is a small bundle of files, ready for the maintainer to apply:
 
@@ -92,6 +107,16 @@ Before presenting a patch, verify it applies cleanly — `git am` it against a f
 Use `$AUTHOR` as the git author identity for every generated commit, so the log stays consistent with the project's existing convention.
 
 If a file-presentation tool is available, end the response by presenting the bundle files in one call so the maintainer can download them together — and don't pad the response with more explanation afterward; they just need to grab the files.
+
+## Mode B: branch and pull request
+
+1. `git fetch`; create `claude/<topic>` from `$REMOTE/$MAIN_BRANCH`. Never stack on local state; the maintainer may have merged other work since.
+2. Do the work, run `$LINT_CMD`, commit as `$AUTHOR`. Commits carry the trailers the host asks for.
+3. Outputs: write them through the output helper into the `$OUTPUT_BRANCH` worktree, commit and push `$OUTPUT_BRANCH` first (documents on the PR branch link to raw URLs that must already resolve). The commit message names the commit that produced them. `$OUTPUT_BRANCH` is usually pushed without review, so the project's AI-USE statement must say so, but it is public and its history is permanent: check the file list before pushing.
+4. Push the feature branch and open a PR: what changed, what was verified and how, the figure URLs, and anything not verified. If no PR tool is available (a push reply prints a `pull/new/<branch>` link), give that compare URL and ask the maintainer to open it.
+5. Report CI results. Do not merge. Revisions are new commits on the same branch, not force-pushes, so the review history stays readable.
+6. For long runs on a batch service, the pinned commit is the pushed branch head; no embedded patch is needed.
+7. If a push is refused for files under `.github/workflows/`, the host app may lack the workflow permission (it was not needed for the first scaffold push to billpage/oziewicz). Hand those files to the maintainer to commit.
 
 ## File conventions (adapt to the project's own norms)
 
