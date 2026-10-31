@@ -1,13 +1,14 @@
 # claude-plugins
 
 Bill Page's Claude skills, kept under version control. One marketplace
-(`billpage-plugins`) with one plugin (`research`) holding six skills.
+(`billpage-plugins`) with one plugin (`research`) holding seven skills.
 
 ```
 .claude-plugin/marketplace.json     the catalogue
 plugins/research/
   .claude-plugin/plugin.json        plugin manifest
-  skills/<name>/SKILL.md            one folder per skill (+ scripts/, references/)
+  skills/<name>/SKILL.md            one folder per skill (+ scripts/, references/, templates/)
+tools/check_catalogue.py            checks this README and the manifests against the skill folders
 ```
 
 | Skill | Purpose |
@@ -18,6 +19,22 @@ plugins/research/
 | `github-md-to-pdf` | Typeset GitHub-flavoured markdown with LaTeX math as PDF. |
 | `notebook-companion` | Executed Jupyter notebook that pairs with a tutorial and its code. |
 | `pptx-voiceover` | Narrate a slide deck from its speaker notes. |
+| `maple` | Run Maple 2022 on Bill's server (connector or wrapper); show a run as a typeset worksheet page. |
+
+## Where things are
+
+Files that a skill bundles, so they are found without opening every skill:
+
+| File | In skill | What it is |
+|---|---|---|
+| `scripts/md_to_pdf.py` | `github-md-to-pdf` | Markdown with LaTeX to PDF. Copy of wpmw's `src/md_to_pdf.py`. |
+| `references/pronunciations-physics.json` | `pptx-voiceover` | Example pronunciation map for physics terms. |
+| `templates/worksheet.html` | `maple` | Page template for a Maple run shown as a typeset worksheet. |
+
+Run `python3 tools/check_catalogue.py` after adding, renaming or removing a skill
+or a bundled file. It fails if a skill folder is missing from the table above, or
+the table names one that does not exist, if a bundled file is missing from the
+file table, or if the two manifest descriptions differ.
 
 ## Using it
 
@@ -36,6 +53,7 @@ claude plugin validate .                                 # after every edit
   technical stops a direct push, so the guarantee is only as strong as that
   instruction. If the plan changes, protect `main` ("Require a pull request
   before merging") and edit this line.
+- Run `python3 tools/check_catalogue.py` and `claude plugin validate .` after every edit.
 - Bump `version` in `plugins/research/.claude-plugin/plugin.json` with each
   merged change. I have not verified whether Claude Code needs the bump to
   deliver an update.
@@ -62,3 +80,8 @@ bundled scripts had fallen behind their originals in `billpage/wpmw`:
   of wpmw (no differences) and on a sample using the new features. The xelatex
   stage was not run, because the sandbox lacks `ulem.sty`; run a real conversion
   before relying on the new copy.
+- `maple` was imported on 2026-10-31 from the copy claude.ai synced, then extended
+  (protected names, worksheet view, `templates/worksheet.html`). The server also
+  holds its own copy under `~/.claude/skills/maple/` together with `run_maple.sh`,
+  which is not in this repository. After merging a change to this skill, update the
+  server copy of `SKILL.md` to match; the wrapper script is not tracked here.
