@@ -1,0 +1,228 @@
+---
+name: "physics-research-methodology"
+description: "How Bill Page approaches independent, single-investigator theoretical/computational physics research (trajectory-based and particle-based approaches to quantum foundations, and adjacent numerical-physics projects) across Claude Projects -- pairing rigorous derivation with numerical verification against exact solutions, a documentation record that substitutes for peer review, and repo/tooling conventions that scale up as a project matures. Use this whenever working in one of Bill's physics research projects, including: proposing or reviewing a derivation, debugging or extending a numerical implementation, running long numerical sweeps (Kaggle batch kernels), deciding how to document a new result, setting up or growing a project's GitHub repo conventions, or judging what a project's documentation or tooling is missing relative to Bill's more mature projects."
+---
+
+# Physics Research Methodology
+
+Applies to Bill Page's independent theoretical/computational physics
+projects. There is no peer-reviewed venue or department checking this
+work as it happens; the habits below exist to stand in for that -- a
+versioned, dated record of what was claimed, what was verified, and
+what's still open, checkable against what actually justified it rather
+than against memory. Whatever gets added to a project should serve
+that purpose, not just look rigorous.
+
+This skill was written by comparing several of Bill's projects at
+different ages (wpmw, M5, and others still Claude-Project-only) rather
+than generalizing from one. The differences between them are treated
+as maturity, not inconsistency -- see "Growing a project's
+infrastructure" below.
+
+## The core research loop (applies from day one, no repo required)
+
+1. **Theory before code.** Derive the mathematical constraints or
+   claims first; implement second.
+2. **Verify against something exact.** Every non-trivial numerical
+   result gets compared against an analytical solution or a known
+   limit. Recurring benchmark problems across Bill's projects include
+   colliding Gaussian wave packets, particle-in-a-box, double-slit
+   configurations, and barrier transmission (Eckart, inverted-pair).
+   Energy/norm conservation is an acceptable near-term target when
+   exact agreement with QM isn't expected yet (e.g. results that only
+   hold in a large-N limit).
+3. **Debug to root cause, not symptom.** When a fundamental
+   instability shows up, prefer redesigning the piece that's actually
+   wrong over patching around it -- e.g. rejecting a clipped quantum
+   potential in favour of a log-density reformulation that removes the
+   singularity honestly.
+4. **Exact before numerical.** Wherever a claim can be checked
+   exactly -- an identity, a series coefficient, a limit, a sign --
+   check it with a computer algebra system, chosen for the job.
+   SymPy is convenient inside Python demos but is not a requirement;
+   Maxima, FriCAS (strong on symbolic integration), PARI/GP (exact
+   series and number theory) and FORM (very large expansions) all
+   install in the sandbox with `apt-get` and may suit a problem
+   better. Build the check into the companion demo (calling out to
+   the CAS if it isn't Python) so it runs with every verification and
+   prints the residual (`= 0`) or the exact coefficients. Numerical
+   runs are for what cannot be done exactly: sampling, dynamics,
+   finite reach, discretisation. The note says which statements are
+   verified exactly, with which system, and which numerically.
+   Practical point: represent a generic potential by symbolic Taylor
+   coefficients, $V(x+z) = \sum_k a_k z^k/k!$, rather than an
+   undefined function; in SymPy (and likewise Maxima) the latter
+   leaves unevaluated derivative objects (`Subs`/`Derivative`,
+   `at`/`diff`) that won't simplify.
+5. **Say explicitly what a new result inherits and what it retracts**
+   from earlier work, rather than leaving a correction implicit.
+
+## Working with Bill
+
+- Push back on imprecise claims -- his own habit is to correct
+  imprecise framing when he catches it ("explores branches
+  automatically" became a more careful claim about what's actually
+  estimated), and he wants the same scrutiny applied to his framing,
+  not just Claude's.
+- Prefer mathematical formalization over qualitative analogy when a
+  claim can be formalized.
+- Engage substantively with unexpected or negative results instead of
+  smoothing over them. A no-go lemma or a withdrawn conjecture is as
+  valuable a note as a positive result, and gets documented the same
+  way.
+- He decides ontological and design questions; Claude runs probes,
+  proposes results, drafts the note and demo, and prepares delivery
+  (a patch, a file, a plain summary -- whatever the project's current
+  stage calls for).
+
+## Growing a project's infrastructure
+
+Not every project needs all of this from message one. Comparing a
+newer repo (M5) against an older one (wpmw) that started from the same
+place shows real, identifiable tiers rather than arbitrary variation --
+add each layer when the project is mature enough to want it, not
+before, and expect most of Bill's threads to currently sit below
+tier 1.
+
+### Tier 0 -- exploratory, no repo yet
+Just the core loop above. Numerical work as Python scripts or
+notebooks in the Claude Project; no fixed documentation structure.
+
+### Tier 1 -- a GitHub repo exists
+- `docs/algorithm/` (canonical, precise-enough-to-reimplement specs),
+  `docs/supplement/` (background, worked test cases, source-memo
+  reviews), `docs/analysis/` (derivations and review notes). This
+  three-way split appears independently in both wpmw's and M5's actual
+  repos, so treat it as the default rather than inventing a new layout
+  per project.
+- One `output_path(filename)` helper per project, driven by a
+  project-specific env var (`WPMW_OUTPUT`, `M5_OUTPUT`, ...) that falls
+  back to `./output` when unset. Never hardcode `/home/claude/`,
+  `/mnt/user-data/outputs/`, or `/kaggle/working/` in a script. Never
+  `shutil.copy2` a second copy of an output to a different location --
+  if a figure also needs to land in the repo's own citable record
+  (e.g. an orphan `output` branch), write it through a second helper
+  call (`docs_path`), not a filesystem copy.
+- Patch-delivery workflow: see the `git-patch-bundle-workflow` skill
+  for the mechanics -- this tier composes with it rather than
+  duplicating it. The essential shape, confirmed in both wpmw and M5:
+  Claude always re-clones or re-fetches before generating a patch
+  (never stacks on local state Bill may already have applied and
+  pushed between turns), Bill applies and pushes by hand, and every
+  patch is verified with `git am` against a second, fresh clone before
+  it's handed over.
+- Drop version suffixes from filenames (`_v2`, `_v3`, `_second_half`)
+  -- git already tracks revisions, and a stray version suffix in a
+  filename is a sign this convention hasn't been adopted yet.
+- Long runs go to Kaggle batch kernels driven from the sandbox (next
+  section), once the repo is public and scripts write through
+  `output_path`.
+
+### Long numerical runs: Kaggle batch kernels via the API
+
+Use for anything longer than about ten minutes in the sandbox, and for
+sweeps over seeds or parameters. The sandbox has few cores; a Kaggle
+CPU kernel had 4 (wpmw, October 2026), so a parallel sweep runs about
+twice as fast, costs Bill nothing within Kaggle's free quota, and keeps
+running without the session. Choose a GPU only when the code uses one
+(CuPy); pure NumPy gains nothing from it. Quick checks stay in the
+sandbox.
+
+**Make the script sweep-ready first.** A sweep mode that runs seeds
+in parallel (`multiprocessing`, one worker per CPU), writes one CSV row
+per run through `output_path`, prints progress as each run finishes,
+and prints a mean-plus-standard-error summary at the end. Calibrate one
+seed of the heaviest setting in the sandbox to estimate the run time.
+
+**Credentials.** Bill generates an API token (kaggle.com -> Settings ->
+API -> Generate New Token). The current `kaggle` client (2.x, `pip
+install kaggle`) accepts it on its own, as `~/.kaggle/access_token`
+(mode 600) or `KAGGLE_API_TOKEN`; the legacy username-plus-key
+`kaggle.json` also works but is not needed. Never echo the token, and
+remind Bill to revoke it when the work is done. `kaggle kernels list
+--mine` checks it.
+
+**One private script kernel per job**: a directory holding `run.py`
+and `kernel-metadata.json`. `run.py` clones the public repo, checks
+out a **pinned commit**, optionally applies an embedded patch for
+changes not yet on `main` (so a test can run before Bill applies
+anything), sets the project's output variable to `/kaggle/working`,
+runs the script and tees a log:
+
+```python
+import os, subprocess, sys
+COMMIT, ARGS, PATCH = "<sha>", ["--parts", "D", "--seeds", "8"], ""   # PATCH: `git diff` text or ""
+os.environ["WPMW_OUTPUT"] = "/kaggle/working"; os.environ.pop("WPMW_DOCS", None)
+repo = "/tmp/repo"
+subprocess.run(["git", "clone", "-q", "https://github.com/<owner>/<repo>.git", repo], check=True)
+subprocess.run(["git", "checkout", "-q", COMMIT], cwd=repo, check=True)
+if PATCH:
+    open("/tmp/p.patch", "w").write(PATCH)
+    subprocess.run(["git", "apply", "/tmp/p.patch"], cwd=repo, check=True)
+src = os.path.join(repo, "src")
+env = dict(os.environ, PYTHONPATH=src)
+with open("/kaggle/working/run.log", "w") as log:
+    p = subprocess.Popen([sys.executable, "-u", os.path.join(src, "<script>.py")] + ARGS,
+                         cwd=src, env=env, stdout=subprocess.PIPE, stderr=subprocess.STDOUT,
+                         text=True, bufsize=1)
+    for line in p.stdout:
+        print(line, end="", flush=True); log.write(line); log.flush()
+sys.exit(p.wait())
+```
+
+```json
+{"id": "<user>/<slug>", "title": "<title whose slug is <slug>>", "code_file": "run.py",
+ "language": "python", "kernel_type": "script", "is_private": true,
+ "enable_gpu": false, "enable_tpu": false, "enable_internet": true,
+ "dataset_sources": [], "competition_sources": [], "kernel_sources": []}
+```
+
+Clone into `/tmp`, not `/kaggle/working`, so the outputs folder holds
+only results. Check `git apply --check` against the pinned commit in
+the sandbox before pushing. Internet must be on for the clone.
+
+**Run and collect.** `kaggle kernels push -p <dir>` starts it;
+`kaggle kernels status <user>/<slug>` polls it (logs are not streamed
+while it runs); `kaggle kernels output <user>/<slug> -p <dir>` fetches
+the CSVs, PNGs and log once it is complete. Split a sweep across two
+or three kernels to run them concurrently (three at once worked).
+Rather than polling in a loop, schedule a self check-in (30-45
+minutes); on each check-in download what has finished, analyse it,
+report, and re-schedule for the rest.
+
+**Record provenance.** Every number reported from a Kaggle run names
+the commit, and the patch if one was applied. Figures produced there
+can go into the figures patch like locally made ones.
+
+### Tier 2 -- durable, citable record (wpmw's current state)
+- Each `docs/<subdir>/README.md` indexes its documents with a
+  description of what each one claims. That description is repeated
+  verbatim under the document's own title and checked by a small
+  linter (parse the README, compare word-for-word against the file,
+  fail on drift or on a link to a file that doesn't exist) -- so a
+  reader who lands on the file directly (a raw link, a search hit) has
+  the same orientation a README reader would, without trusting two
+  copies of the same text to stay in sync by discipline. Generalizes
+  past abstracts: any time a project states the same fact in two
+  places, prefer a small script that checks they still agree over
+  hoping they do.
+- Lint format-specific conventions (math delimiters, notebook cells,
+  link targets) before every commit, and keep unrelated checks in
+  separate scripts -- a text-equality check and a math-escaping check
+  are different failure modes, not variations on one rule, and a
+  shared script just makes failures harder to triage.
+- A short AI-authorship disclosure (who does what, what "verified"
+  means in this repo, why AI is credited at the commit level but not
+  as a research author) and a citation file, once a repo is meant to
+  be pointed to from outside the collaboration.
+
+## What not to copy wholesale
+
+The tier-2 specifics above (exact linter shape, ladder numbering,
+abstract length) came out of iteration specific to wpmw. A project
+earning its way to tier 2 should reinvent its own version of "verify
+duplicated text instead of trusting it," not inherit wpmw's literal
+choices unmodified. Use this skill to decide *when* to add structure
+and *what kind*, not as a template to apply as-is -- and if a project's
+own conventions push back against something here, that's a reason to
+update this skill, not to force the project into line with it.

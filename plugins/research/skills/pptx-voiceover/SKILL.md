@@ -1,0 +1,175 @@
+---
+name: "pptx-voiceover"
+description: "Narrate a slide deck from its speaker notes with text-to-speech: a self-contained web page (slides, audio player, transcript) by default, optionally a PowerPoint with click-to-play audio."
+---
+
+# Deck voice-over
+
+`voiceover.py` reads a deck's speaker notes, makes one MP3 per slide, and writes:
+
+- **by default, one HTML page** with the MP3s embedded: the slide, an audio
+  player (play/pause, scrub bar, back/forward 10 s, speed), the transcript (the
+  notes as written, symbols intact) beside the slide behind a draggable divider,
+  continuous play, and a Save button. It plays online and also offline when
+  downloaded, in any browser on any system;
+- **with `--pptx`, a PowerPoint** copy with a small round play icon and a
+  "▶ Narration" label in the bottom-right corner of each narrated slide. In
+  Slide Show the viewer clicks the icon or the label to play and again to pause.
+  Nothing auto-plays, because auto-play surprises presenters and fights with
+  their own talking;
+- `audio/slide_NN.mp3` (NN = slide position) and `<name>_spoken.txt`, the exact
+  text sent to the voice.
+
+Prefer the web page when the deck is going to someone else: LibreOffice cannot
+pause or rewind embedded audio in Slide Show and plays it unreliably, Keynote
+ignores it, and PowerPoint for the web is the only PowerPoint on Linux.
+
+`voiceover.py` supersedes the older `scripts/pptx_voiceover.py` (PowerPoint
+only); its PowerPoint output is the same code.
+
+## Get the script
+
+It is kept, versioned, in the WPMW repository. Download it into the working
+folder (the sandbox can reach raw.githubusercontent.com):
+
+```bash
+curl -fsSL https://raw.githubusercontent.com/billpage/wpmw/main/src/narration/voiceover.py -o voiceover.py
+python3 voiceover.py --help
+```
+
+If it cannot be fetched, ask the user to attach `src/narration/voiceover.py`
+from their clone. Do not rewrite it from memory. In the WPMW repository itself,
+`src/narration/narrate.sh` runs it with the project's defaults and
+`src/narration/publish_narrated.sh` publishes a checked page (see
+`src/narration/README.md`).
+
+## Sources
+
+- **A `.pptx`**: notes from each slide's own notes text (not the slide master or
+  notes master); slide pictures rendered with LibreOffice (`soffice`) and
+  `pdftoppm` (poppler-utils).
+- **A slides page** of the form the WPMW deck pages use: `<div id="stage">`
+  holding one `<section class="slide">` per slide, and a script with
+  `const NOTES = [...]`. The page's own slides are reused, so text stays sharp.
+
+Confirm the deck has speaker notes first. Slides without notes get no audio; if
+none have notes there is nothing to narrate, so offer to write notes.
+
+## Choose the voice by where the code runs
+
+| `--tts` | Quality | Needs | Use when |
+|---|---|---|---|
+| `edge` (default) | natural neural voice | `pip install edge-tts`, internet to Microsoft's speech service, no API key | the user's own machine |
+| `flite` | robotic, offline | `flite`, `ffmpeg` | no internet and a robotic voice is acceptable |
+| `silent` | none | `ffmpeg` | checking layout, embedding and click targets |
+
+Claude's sandbox normally cannot reach the edge-tts service (outbound traffic is
+restricted; certificate errors from the proxy are a sign of this). Do not work
+around that: build and test here with `--tts silent` (or `flite`), then give the
+user the exact command to run locally with `edge`. On Linux Mint, Debian or
+Ubuntu a plain `pip install` fails with "externally-managed-environment" (PEP
+668), so use a virtual environment:
+
+```bash
+python3 -m venv .venv && source .venv/bin/activate
+pip install edge-tts python-pptx lxml     # python-pptx and lxml only for .pptx in or out
+```
+
+## Workflow
+
+1. **Preview the spoken text** (seconds, no audio):
+   `python3 voiceover.py deck.html --pronunciations terms.json --preview`.
+   It prints the word count and minutes (about 150 words a minute) and flags
+   characters the voice will stumble on (`NOT SPOKEN WELL` in `<name>_spoken.txt`).
+   Long notes are fine for an expert audience; tell the user the running time.
+2. **Render**: `python3 -u voiceover.py deck.html --pronunciations terms.json --reencode 32`.
+   In the sandbox run with a timeout and unbuffered output so failures are
+   visible, and read the per-slide status lines. `--reencode 32` (ffmpeg, mono)
+   keeps an hour of speech near 20 MB of page, under common email limits; `24`
+   is smaller still.
+3. **Listen and fix**: add pronunciations and render again. After changes to the
+   slides only, `--reuse-audio` rebuilds without synthesising. To redo one
+   slide, replace `audio/slide_NN.mp3` and use `--reuse-audio`.
+4. **Optional PowerPoint**: `--pptx exported.pptx` (with a page source; same
+   slide count) or `--pptx` alone with a `.pptx` source.
+5. **Check** the result: open the page in a browser (in the sandbox, headless
+   Chromium/Playwright) and step through a few slides; for the PowerPoint,
+   render it with LibreOffice and look for the icon and label (LibreOffice draws
+   its own speaker glyph and may not play the audio, which is expected). Deliver
+   the page, and the `.pptx` if made.
+
+Options: `-d/--outdir` (default `./<name>_narration/`), `--name`, `--voice`
+(edge: `en-US-AndrewNeural` default, `en-US-GuyNeural`,
+`en-US-ChristopherNeural`, `en-US-JennyNeural`, `en-GB-RyanNeural`;
+`edge-tts --list-voices`), `--rate "+8%"` or `"-5%"` (edge only), `--link`
+(page refers to `audio/slide_NN.mp3` instead of embedding), `--no-html`,
+`--label "Listen"` or `--label ""` (PowerPoint label), `--label-color`
+(dark such as `1F2937` on light slides; the default grey suits dark ones).
+
+## What the script does to the text, and pronunciations
+
+TTS engines mangle symbols, so notes are cleaned first: the user's
+pronunciations, then common math signs (√, ∂, ∇, ≈, ±, ×, superscript 2 and 3),
+then every Greek letter becomes its English name, combining accents such as hats
+are dropped, and typographic quotes and dashes are normalised.
+
+`--pronunciations terms.json` is a JSON object `{"written": "spoken"}`, applied
+longest key first. Keys are matched as plain text, anywhere, also inside words.
+So:
+
+- notation: map whole tokens, e.g. `"ħ/2": "h-bar over 2"`, `"pᵢ": "p i"`
+  (otherwise Unicode normalisation turns `pᵢ` into "pi"),
+  `"10⁻⁹": "ten to the minus nine"`, `"−": " minus "` (U+2212 is not built
+  in), file paths to plain names, acronyms to spaced letters;
+- **words pronounced by context** (wind, live, read, record): never map the bare
+  word; copy a short phrase from the notes as the key and respell only the
+  offending word, e.g. `"clock winds at": "clock wynds at"`,
+  `"the live sea reading": "the lyve sea reading"`. edge-tts does not accept
+  phonetic SSML, so respelling is the only lever; let the user try candidates
+  with `edge-tts --voice <v> --text "..." --write-media t.mp3`;
+- run `--preview` after each change and check that nothing is flagged.
+
+Keep fixes in the pronunciation file, not in the notes, so the notes stay
+correct for a human presenter and for the transcript. A physics example to copy
+and edit (not to load unchanged for other subjects):
+
+```json
+{
+  "√ρ": "square root rho",
+  "ψ̂": "psi hat",
+  "φ̂": "phi hat",
+  "ψ₀": "psi zero",
+  "|ψ|²": "mod psi squared",
+  "σ±": "sigma plus minus",
+  "σ₊": "sigma plus",
+  "σ₋": "sigma minus",
+  "ℏ": "h-bar",
+  "∂ₓ": "partial x",
+  "∂_x": "partial x",
+  "∂_t": "partial t",
+  "10⁻¹⁴": "ten to the minus fourteen"
+}
+```
+
+## Publishing a page online
+
+The page is one static file, so any static host serves it. When a repository
+keeps rendered binaries off its main branch, put the page on a separate branch
+and deploy Pages with an Actions workflow that combines both (GitHub Pages
+"Deploy from a branch" serves one branch only, and raw.githubusercontent.com
+shows HTML as plain source). GitHub refuses files over 100 MB and warns over
+50 MB.
+
+## Known limits (tell the user when relevant)
+
+- PowerPoint output: best in desktop PowerPoint; PowerPoint for the web shows
+  media controls; LibreOffice embeds but plays unreliably; Keynote ignores it.
+  The embedded structure has been tested (reopened with python-pptx, rendered
+  with LibreOffice, slide-to-audio mapping checked on a reordered deck), but
+  Claude cannot run PowerPoint: if click-to-play misbehaves, ask which version
+  and whether the icon or the label was clicked in Slide Show, rather than
+  guessing.
+- One clip per slide; no auto-advancing video (the page's continuous play is
+  the substitute). No sentence highlighting.
+- The PowerPoint icon sits bottom-right (0.25 in margin, relative to slide size)
+  and will cover any content placed there.

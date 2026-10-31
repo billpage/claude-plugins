@@ -1,0 +1,14 @@
+{
+  "name": "billpage-plugins",
+  "description": "Skills for independent theoretical and computational physics research",
+  "owner": {
+    "name": "Bill Page"
+  },
+  "plugins": [
+    {
+      "name": "research",
+      "source": "./plugins/research",
+      "description": "Research-repository workflow: derivation methodology, markdown-math PDFs, notebook companions, narrated slides, patch and PR delivery, repo scaffolding"
+    }
+  ]
+}
