@@ -89,28 +89,29 @@ Just the core loop above. Numerical work as Python scripts or
 notebooks in the Claude Project; no fixed documentation structure.
 
 ### Tier 1 -- a GitHub repo exists
-- `docs/algorithm/` (canonical, precise-enough-to-reimplement specs),
-  `docs/supplement/` (background, worked test cases, source-memo
-  reviews), `docs/analysis/` (derivations and review notes). This
-  three-way split appears independently in both wpmw's and M5's actual
-  repos, so treat it as the default rather than inventing a new layout
-  per project.
+- Document directories, under `docs/` or at the repository root:
+  `analysis/` (derivations and review notes), `supplement/` (background,
+  worked test cases, source-memo reviews), `notebooks/`, and
+  `algorithm/` (canonical specs precise enough to re-implement) only if
+  the project has something to implement. The split appears
+  independently in wpmw and M5, so treat it as the default rather than
+  inventing a new layout per project. To create one, use the
+  `research-repo-scaffold` skill.
 - One `output_path(filename)` helper per project, driven by a
-  project-specific env var (`WPMW_OUTPUT`, `M5_OUTPUT`, ...) that falls
+  project-specific env var (`WPMW_OUTPUT`, `M5_OUTPUT`, `OZ_OUTPUT`, ...) that falls
   back to `./output` when unset. Never hardcode `/home/claude/`,
   `/mnt/user-data/outputs/`, or `/kaggle/working/` in a script. Never
   `shutil.copy2` a second copy of an output to a different location --
   if a figure also needs to land in the repo's own citable record
   (e.g. an orphan `output` branch), write it through a second helper
   call (`docs_path`), not a filesystem copy.
-- Patch-delivery workflow: see the `git-patch-bundle-workflow` skill
-  for the mechanics -- this tier composes with it rather than
-  duplicating it. The essential shape, confirmed in both wpmw and M5:
-  Claude always re-clones or re-fetches before generating a patch
-  (never stacks on local state Bill may already have applied and
-  pushed between turns), Bill applies and pushes by hand, and every
-  patch is verified with `git am` against a second, fresh clone before
-  it's handed over.
+- Delivery workflow: see the `git-patch-bundle-workflow` skill (Mode A,
+  patch bundle, or Mode B, branch and pull request when push access is
+  attached). The essential shape, confirmed in wpmw and M5: Claude
+  always re-fetches before branching (never stacks on local state Bill
+  may already have merged past), Bill is the only one who changes the
+  main branch, and in Mode A every patch is verified with `git am`
+  against a second, fresh clone before it's handed over.
 - Drop version suffixes from filenames (`_v2`, `_v3`, `_second_half`)
   -- git already tracks revisions, and a stray version suffix in a
   filename is a sign this convention hasn't been adopted yet.
@@ -152,7 +153,7 @@ runs the script and tees a log:
 ```python
 import os, subprocess, sys
 COMMIT, ARGS, PATCH = "<sha>", ["--parts", "D", "--seeds", "8"], ""   # PATCH: `git diff` text or ""
-os.environ["WPMW_OUTPUT"] = "/kaggle/working"; os.environ.pop("WPMW_DOCS", None)
+os.environ["<PREFIX>_OUTPUT"] = "/kaggle/working"; os.environ.pop("<PREFIX>_DOCS", None)   # e.g. WPMW_, OZ_
 repo = "/tmp/repo"
 subprocess.run(["git", "clone", "-q", "https://github.com/<owner>/<repo>.git", repo], check=True)
 subprocess.run(["git", "checkout", "-q", COMMIT], cwd=repo, check=True)
@@ -177,6 +178,8 @@ sys.exit(p.wait())
  "dataset_sources": [], "competition_sources": [], "kernel_sources": []}
 ```
 
+In Mode B (a pushed branch), `COMMIT` is the pushed branch head and `PATCH` stays empty; the embedded patch is for Mode A only.
+
 Clone into `/tmp`, not `/kaggle/working`, so the outputs folder holds
 only results. Check `git apply --check` against the pinned commit in
 the sandbox before pushing. Internet must be on for the clone.
@@ -195,7 +198,7 @@ the commit, and the patch if one was applied. Figures produced there
 can go into the figures patch like locally made ones.
 
 ### Tier 2 -- durable, citable record (wpmw's current state)
-- Each `docs/<subdir>/README.md` indexes its documents with a
+- Each `<document directory>/README.md` indexes its documents with a
   description of what each one claims. That description is repeated
   verbatim under the document's own title and checked by a small
   linter (parse the README, compare word-for-word against the file,
