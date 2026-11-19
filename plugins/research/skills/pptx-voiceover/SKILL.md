@@ -37,7 +37,7 @@ never `main`, into a virtual environment:
 
 ```bash
 python3 -m venv .venv && source .venv/bin/activate
-pip install "narrate[pptx] @ git+https://github.com/billpage/narrate@v0.2.0"
+pip install "narrate[pptx] @ git+https://github.com/billpage/narrate@v0.2.1"
 voiceover --help
 ```
 
@@ -57,12 +57,16 @@ copy of `voiceover.py`.
 - **A `.pptx`**: notes from each slide's own notes text (not the slide master or
   notes master); slide pictures rendered with LibreOffice (`soffice`) and
   `pdftoppm` (poppler-utils).
-- **A slides page** of the form the WPMW deck pages use: `<div id="stage">`
-  holding one element per slide whose class list contains `slide` (as
-  `<section class="slide">` or `<section class="slide title">`), a `<div id="notes">` after
-  the stage (the script stops with an error without it), and a script with
-  `const NOTES = [...];`. The page's own slides are reused, so text stays sharp.
-  A page that is already narrated is refused; give it the plain slides page.
+- **A slides page** of the form the WPMW deck pages use. The rules are in
+  [`INTERFACE.md`](https://github.com/billpage/narrate/blob/v0.2.1/INTERFACE.md)
+  in narrate; in short: a `<head>` (copied into the narrated page);
+  `<div id="stage">` holding one element per slide whose class list contains
+  `slide` (`<section class="slide">` or `<section class="slide title">`); a
+  `<div id="notes">` after the stage; and a script with `const NOTES = [...];`
+  followed by a line break, one string per slide. The script stops with an
+  error when any of these is missing. The page's own slides are reused, so text
+  stays sharp. A page that is already narrated is refused; give it the plain
+  slides page.
 
 Confirm the deck has speaker notes first. Slides without notes get no audio; if
 none have notes there is nothing to narrate, so offer to write notes.
@@ -85,7 +89,7 @@ Ubuntu a plain `pip install` fails with "externally-managed-environment" (PEP
 
 ```bash
 python3 -m venv .venv && source .venv/bin/activate
-pip install "narrate[pptx] @ git+https://github.com/billpage/narrate@v0.2.0"
+pip install "narrate[pptx] @ git+https://github.com/billpage/narrate@v0.2.1"
 ```
 
 ## Workflow
