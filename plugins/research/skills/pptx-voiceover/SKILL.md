@@ -5,7 +5,7 @@ description: "Narrate a slide deck from its speaker notes with text-to-speech: a
 
 # Deck voice-over
 
-`voiceover.py` reads a deck's speaker notes, makes one MP3 per slide, and writes:
+`voiceover` reads a deck's speaker notes, makes one MP3 per slide, and writes:
 
 - **by default, one HTML page** with the MP3s embedded: the slide, an audio
   player (play/pause, scrub bar, back/forward 10 s, speed), the transcript (the
@@ -18,7 +18,9 @@ description: "Narrate a slide deck from its speaker notes with text-to-speech: a
   Nothing auto-plays, because auto-play surprises presenters and fights with
   their own talking;
 - `audio/slide_NN.mp3` (NN = slide position) and `<name>_spoken.txt`, the exact
-  text sent to the voice.
+  text sent to the voice. Every clip made is also kept in `audio/clips/` under a
+  hash of its text and settings, so inserting or moving a slide remakes only
+  that slide.
 
 Prefer the web page when the deck is going to someone else: LibreOffice cannot
 pause or rewind embedded audio in Slide Show and plays it unreliably, Keynote
@@ -29,22 +31,26 @@ which this skill no longer ships; the PowerPoint output is the same code.
 
 ## Get the script
 
-It is kept, versioned, in the WPMW repository. Download it into the working
-folder (the sandbox can reach raw.githubusercontent.com):
+It is the `voiceover` command of the package
+[billpage/narrate](https://github.com/billpage/narrate) (MIT). Install a tag,
+never `main`, into a virtual environment:
 
 ```bash
-curl -fsSL https://raw.githubusercontent.com/billpage/wpmw/main/src/narration/voiceover.py -o voiceover.py
-python3 voiceover.py --help
+python3 -m venv .venv && source .venv/bin/activate
+pip install "narrate[pptx] @ git+https://github.com/billpage/narrate@v0.2.0"
+voiceover --help
 ```
 
-If it cannot be fetched, ask the user to attach `src/narration/voiceover.py`
-from their clone. Do not rewrite it from memory. `python3 voiceover.py --help`
-is the authoritative list of options, and its epilog explains retries, resuming
-and click repairs; this skill covers the options the workflow uses and can lag
-behind the script. In the WPMW repository itself,
-`src/narration/narrate.sh` runs it with the project's defaults and
-`src/narration/publish_narrated.sh` publishes a checked page (see
-`src/narration/README.md`).
+`[pptx]` adds python-pptx and lxml (only for `.pptx` in or out); `narrate[piper]`
+adds the offline Piper voice. If the install fails, ask the user to attach
+`src/narrate/voiceover.py` from a clone of narrate and run it with
+`python3 voiceover.py`. Do not rewrite it from memory. `voiceover --help` is the
+authoritative list of options, and its epilog explains retries, resuming and
+click repairs; this skill covers the options the workflow uses and can lag
+behind the script. `INTERFACE.md` in narrate says exactly what a slides page
+must contain. Until wpmw switches to the package, wpmw's
+`src/narration/narrate.sh` and `publish_narrated.sh` still run its own frozen
+copy of `voiceover.py`.
 
 ## Sources
 
@@ -52,7 +58,8 @@ behind the script. In the WPMW repository itself,
   notes master); slide pictures rendered with LibreOffice (`soffice`) and
   `pdftoppm` (poppler-utils).
 - **A slides page** of the form the WPMW deck pages use: `<div id="stage">`
-  holding one `<section class="slide">` per slide, a `<div id="notes">` after
+  holding one element per slide whose class list contains `slide` (as
+  `<section class="slide">` or `<section class="slide title">`), a `<div id="notes">` after
   the stage (the script stops with an error without it), and a script with
   `const NOTES = [...];`. The page's own slides are reused, so text stays sharp.
   A page that is already narrated is refused; give it the plain slides page.
@@ -64,8 +71,8 @@ none have notes there is nothing to narrate, so offer to write notes.
 
 | `--tts` | Quality | Needs | Use when |
 |---|---|---|---|
-| `edge` (default) | natural neural voice | `pip install edge-tts`, internet to Microsoft's speech service, no API key | the user's own machine |
-| `piper` | offline neural, steadier than `edge`, a little less natural | `pip install piper-tts`; a voice of about 60 MB is downloaded on first use (may be blocked in the sandbox) | Edge stalls or refuses; use it for a whole deck, since its voice differs from Edge's |
+| `edge` (default) | natural neural voice | edge-tts (installed with narrate), internet to Microsoft's speech service, no API key | the user's own machine |
+| `piper` | offline neural, steadier than `edge`, a little less natural | `narrate[piper]` (piper-tts); a voice of about 60 MB is downloaded on first use (may be blocked in the sandbox) | Edge stalls or refuses; use it for a whole deck, since its voice differs from Edge's |
 | `flite` | robotic, offline | `flite`, `ffmpeg` | no internet and a robotic voice is acceptable |
 | `silent` | none | `ffmpeg` | checking layout, embedding and click targets |
 
@@ -78,17 +85,17 @@ Ubuntu a plain `pip install` fails with "externally-managed-environment" (PEP
 
 ```bash
 python3 -m venv .venv && source .venv/bin/activate
-pip install edge-tts python-pptx lxml     # python-pptx and lxml only for .pptx in or out
+pip install "narrate[pptx] @ git+https://github.com/billpage/narrate@v0.2.0"
 ```
 
 ## Workflow
 
 1. **Preview the spoken text** (seconds, no audio):
-   `python3 voiceover.py deck.html --pronunciations terms.json --preview`.
+   `voiceover deck.html --pronunciations terms.json --preview`.
    It prints the word count and minutes (about 150 words a minute) and flags
    characters the voice will stumble on (`NOT SPOKEN WELL` in `<name>_spoken.txt`).
    Long notes are fine for an expert audience; tell the user the running time.
-2. **Render**: `python3 -u voiceover.py deck.html --pronunciations terms.json --reencode 32`.
+2. **Render**: `PYTHONUNBUFFERED=1 voiceover deck.html --pronunciations terms.json --reencode 32`.
    In the sandbox run with a timeout and unbuffered output so failures are
    visible, and read the per-slide status lines. `--reencode 32` (ffmpeg, mono)
    keeps an hour of speech near 20 MB of page, under common email limits; `24`
