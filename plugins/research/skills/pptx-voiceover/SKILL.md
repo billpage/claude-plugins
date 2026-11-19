@@ -37,7 +37,7 @@ never `main`, into a virtual environment:
 
 ```bash
 python3 -m venv .venv && source .venv/bin/activate
-pip install "narrate[pptx] @ git+https://github.com/billpage/narrate@v0.2.1"
+pip install "narrate[pptx] @ git+https://github.com/billpage/narrate@v0.3.0"
 voiceover --help
 ```
 
@@ -48,7 +48,16 @@ adds the offline Piper voice. If the install fails, ask the user to attach
 authoritative list of options, and its epilog explains retries, resuming and
 click repairs; this skill covers the options the workflow uses and can lag
 behind the script. `INTERFACE.md` in narrate says exactly what a slides page
-must contain. Until wpmw switches to the package, wpmw's
+must contain.
+
+In a repository with a `narration.toml` at its root, use the package's
+`narrate` command instead of calling `voiceover` directly:
+`narrate render SLIDES.html [voiceover options]` applies the project's voice
+settings and merges pronunciations from three layers (narrate's common terms <
+the project's terms < the talk's `pronunciations.json`), and
+`narrate publish PAGE` pushes a checked page to the output branch and, where
+the project has a hash gate, writes the page's SHA-256 line for a pull request
+(`narrate --help`). Until wpmw switches to the package, wpmw's
 `src/narration/narrate.sh` and `publish_narrated.sh` still run its own frozen
 copy of `voiceover.py`.
 
@@ -58,7 +67,7 @@ copy of `voiceover.py`.
   notes master); slide pictures rendered with LibreOffice (`soffice`) and
   `pdftoppm` (poppler-utils).
 - **A slides page** of the form the WPMW deck pages use. The rules are in
-  [`INTERFACE.md`](https://github.com/billpage/narrate/blob/v0.2.1/INTERFACE.md)
+  [`INTERFACE.md`](https://github.com/billpage/narrate/blob/v0.3.0/INTERFACE.md)
   in narrate; in short: a `<head>` (copied into the narrated page);
   `<div id="stage">` holding one element per slide whose class list contains
   `slide` (`<section class="slide">` or `<section class="slide title">`); a
@@ -89,7 +98,7 @@ Ubuntu a plain `pip install` fails with "externally-managed-environment" (PEP
 
 ```bash
 python3 -m venv .venv && source .venv/bin/activate
-pip install "narrate[pptx] @ git+https://github.com/billpage/narrate@v0.2.1"
+pip install "narrate[pptx] @ git+https://github.com/billpage/narrate@v0.3.0"
 ```
 
 ## Workflow
