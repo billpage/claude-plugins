@@ -37,7 +37,7 @@ never `main`, into a virtual environment:
 
 ```bash
 python3 -m venv .venv && source .venv/bin/activate
-pip install "narrate[pptx] @ git+https://github.com/billpage/narrate@v0.3.1"
+pip install "narrate[pptx] @ git+https://github.com/billpage/narrate@v0.4.0"
 voiceover --help
 ```
 
@@ -57,7 +57,9 @@ settings and merges pronunciations from three layers (narrate's common terms <
 the project's terms < the talk's `pronunciations.json`), and
 `narrate publish PAGE` pushes a checked page to the output branch and, where
 the project has a hash gate, writes the page's SHA-256 line for a pull request
-(`narrate --help`). Until wpmw switches to the package, wpmw's
+(`narrate --help`). A talk written as `slides.html` with TeX formulas and
+`notes/slide_NN.md` is built into its slides page with `narrate build-deck`
+(MathJax from the project's `node_modules`; see narrate's `INTERFACE.md`). Until wpmw switches to the package, wpmw's
 `src/narration/narrate.sh` and `publish_narrated.sh` still run its own frozen
 copy of `voiceover.py`.
 
@@ -67,7 +69,7 @@ copy of `voiceover.py`.
   notes master); slide pictures rendered with LibreOffice (`soffice`) and
   `pdftoppm` (poppler-utils).
 - **A slides page** of the form the WPMW deck pages use. The rules are in
-  [`INTERFACE.md`](https://github.com/billpage/narrate/blob/v0.3.1/INTERFACE.md)
+  [`INTERFACE.md`](https://github.com/billpage/narrate/blob/v0.4.0/INTERFACE.md)
   in narrate; in short: a `<head>` (copied into the narrated page);
   `<div id="stage">` holding one element per slide whose class list contains
   `slide` (`<section class="slide">` or `<section class="slide title">`); a
@@ -98,7 +100,7 @@ Ubuntu a plain `pip install` fails with "externally-managed-environment" (PEP
 
 ```bash
 python3 -m venv .venv && source .venv/bin/activate
-pip install "narrate[pptx] @ git+https://github.com/billpage/narrate@v0.3.1"
+pip install "narrate[pptx] @ git+https://github.com/billpage/narrate@v0.4.0"
 ```
 
 ## Workflow
