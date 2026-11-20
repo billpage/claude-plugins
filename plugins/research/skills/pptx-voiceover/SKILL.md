@@ -37,7 +37,7 @@ never `main`, into a virtual environment:
 
 ```bash
 python3 -m venv .venv && source .venv/bin/activate
-pip install "narrate[pptx] @ git+https://github.com/billpage/narrate@v0.4.0"
+pip install "narrate[pptx] @ git+https://github.com/billpage/narrate@v0.5.0"
 voiceover --help
 ```
 
@@ -69,7 +69,7 @@ copy of `voiceover.py`.
   notes master); slide pictures rendered with LibreOffice (`soffice`) and
   `pdftoppm` (poppler-utils).
 - **A slides page** of the form the WPMW deck pages use. The rules are in
-  [`INTERFACE.md`](https://github.com/billpage/narrate/blob/v0.4.0/INTERFACE.md)
+  [`INTERFACE.md`](https://github.com/billpage/narrate/blob/v0.5.0/INTERFACE.md)
   in narrate; in short: a `<head>` (copied into the narrated page);
   `<div id="stage">` holding one element per slide whose class list contains
   `slide` (`<section class="slide">` or `<section class="slide title">`); a
@@ -100,7 +100,7 @@ Ubuntu a plain `pip install` fails with "externally-managed-environment" (PEP
 
 ```bash
 python3 -m venv .venv && source .venv/bin/activate
-pip install "narrate[pptx] @ git+https://github.com/billpage/narrate@v0.4.0"
+pip install "narrate[pptx] @ git+https://github.com/billpage/narrate@v0.5.0"
 ```
 
 ## Workflow
@@ -180,8 +180,13 @@ So:
   word; copy a short phrase from the notes as the key and respell only the
   offending word, e.g. `"clock winds at": "clock wynds at"`,
   `"the live sea reading": "the lyve sea reading"`. edge-tts does not accept
-  phonetic SSML, so respelling is the only lever; let the user try candidates
-  with `edge-tts --voice <v> --text "..." --write-media t.mp3`;
+  phonetic SSML, so respelling is the only lever. To choose among candidate
+  spellings by ear, make a page of players with
+  `narrate test-pronunciation words.json --slides deck.html`
+  (`{"word": ["spelling", ...]}`, `"_reference_voice": "pl-PL-MarekNeural"`
+  or a per-word `reference_voice` for a voice of the name's own language): each
+  spelling alone and in sentences from the notes, the word as written by the
+  reference voice, and "Copy JSON" for the chosen ones;
 - run `--preview` after each change and check that nothing is flagged.
 
 Keep fixes in the pronunciation file, not in the notes, so the notes stay
