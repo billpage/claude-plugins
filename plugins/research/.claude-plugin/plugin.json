@@ -1,7 +1,7 @@
 {
   "name": "research",
   "description": "Research-repository workflow: derivation methodology, markdown-math PDFs, notebook companions, narrated slides, patch and PR delivery, repo scaffolding, Maple computations",
-  "version": "0.3.5",
+  "version": "0.3.6",
   "author": {
     "name": "Bill Page"
   }
