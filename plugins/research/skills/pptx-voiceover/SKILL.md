@@ -37,7 +37,7 @@ never `main`, into a virtual environment:
 
 ```bash
 python3 -m venv .venv && source .venv/bin/activate
-pip install "narrate[pptx] @ git+https://github.com/billpage/narrate@v0.3.0"
+pip install "narrate[pptx] @ git+https://github.com/billpage/narrate@v0.3.1"
 voiceover --help
 ```
 
@@ -67,7 +67,7 @@ copy of `voiceover.py`.
   notes master); slide pictures rendered with LibreOffice (`soffice`) and
   `pdftoppm` (poppler-utils).
 - **A slides page** of the form the WPMW deck pages use. The rules are in
-  [`INTERFACE.md`](https://github.com/billpage/narrate/blob/v0.3.0/INTERFACE.md)
+  [`INTERFACE.md`](https://github.com/billpage/narrate/blob/v0.3.1/INTERFACE.md)
   in narrate; in short: a `<head>` (copied into the narrated page);
   `<div id="stage">` holding one element per slide whose class list contains
   `slide` (`<section class="slide">` or `<section class="slide title">`); a
@@ -98,7 +98,7 @@ Ubuntu a plain `pip install` fails with "externally-managed-environment" (PEP
 
 ```bash
 python3 -m venv .venv && source .venv/bin/activate
-pip install "narrate[pptx] @ git+https://github.com/billpage/narrate@v0.3.0"
+pip install "narrate[pptx] @ git+https://github.com/billpage/narrate@v0.3.1"
 ```
 
 ## Workflow
