@@ -19,7 +19,7 @@ tools/check_catalogue.py            checks this README and the manifests against
 | `github-md-to-pdf` | Typeset GitHub-flavoured markdown with LaTeX math as PDF. |
 | `notebook-companion` | Executed Jupyter notebook that pairs with a tutorial and its code. |
 | `pptx-voiceover` | Narrate a slide deck from its speaker notes. |
-| `maple` | Run Maple 2022 on Bill's server (connector or wrapper); show a run as a typeset worksheet page. |
+| `maple` | Run Maple 2022 in the container on STRIX (local `run_maple` tool in desktop-app chats, or the runner scripts); show a run as a typeset worksheet page. |
 
 ## Where things are
 
@@ -85,3 +85,8 @@ bundled scripts had fallen behind their originals in `billpage/wpmw`:
   holds its own copy under `~/.claude/skills/maple/` together with `run_maple.sh`,
   which is not in this repository. After merging a change to this skill, update the
   server copy of `SKILL.md` to match; the wrapper script is not tracked here.
+  Version 0.3.7 (2026-11-23): the claude.ai route is now a local stdio MCP server
+  started by the desktop app (`~/maple-connector/maple_mcp.py --stdio`), not the
+  retired tunnel connector; the runners are `run_maple_container.sh` (STRIX) and
+  `run_maple_ssh.sh` (other LAN machines) in `~/maple-connector`, also not tracked
+  here. Scripts must not start with `restart;`.

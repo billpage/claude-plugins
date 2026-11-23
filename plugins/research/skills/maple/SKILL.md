@@ -1,26 +1,31 @@
 ---
-name: "maple"
-description: Run Maple 2022 computations on Bill's Linux Mint server (symbolic algebra, integrals, ODEs, series, simplification, checking derivations). In claude.ai chats use the Maple connector's run_maple tool; in Claude Code sessions on the server use the run_maple.sh wrapper. Use whenever a calculation would benefit from a computer algebra system rather than being done by hand, or when the user mentions Maple or .mpl files. Also: show a run as a typeset worksheet page (input blocks with math output) when the user asks to see the script with its results in mathematical form.
+name: maple
+description: Run Maple 2022 computations on Bill's Linux Mint server (symbolic algebra, integrals, ODEs, series, simplification, checking derivations). In claude.ai chats use the local run_maple tool from the desktop app; in Claude Code sessions use the runner scripts in ~/maple-connector. Use whenever a calculation would benefit from a computer algebra system rather than being done by hand, or when the user mentions Maple or .mpl files. Also: show a run as a typeset worksheet page (input blocks with math output) when the user asks to see the script with its results in mathematical form.
 ---
 
 # Running Maple
 
-Maple 2022 runs on Bill's server. There are two routes to it; use whichever is available.
+Maple 2022 runs in a Docker container ("maple") on STRIX; the license is tied to that container's MAC, so only one copy runs at a time. There are two routes to it; use whichever is available.
 
 | Where you are | How to run Maple |
 |---|---|
-| claude.ai chat (any Project) | the **Maple connector** tool `run_maple(code, name, timeout)` |
-| Claude Code session on the server | `~/.claude/skills/maple/run_maple.sh script.mpl [timeout_seconds]` |
+| claude.ai chat started from the Claude desktop app on STRIX or ASUS | the **local Maple tool** `run_maple(code, name, timeout)`, listed as `mcp__remote-devices__maple__run_maple` |
+| Claude Code session on STRIX | `~/maple-connector/run_maple_container.sh script.mpl [timeout_seconds]` (runs `docker exec` locally) |
+| Claude Code session on another LAN machine (e.g. ASUS) | `~/maple-connector/run_maple_ssh.sh script.mpl [timeout_seconds]` (reaches the container by ssh on 192.168.4.73:2222) |
 
-**Connector not available?** If no `run_maple` tool is listed (search for it by name first), tell Bill. Do not fall back to computing by hand without saying so. Likely causes, in order: the connector isn't enabled in this chat's tools menu; `~/maple-connector/start.sh` isn't running on the server; or the quick-tunnel URL changed after a restart, so the connector URL in claude.ai Settings → Connectors needs updating to the one `start.sh` printed.
+The chat tool is a local stdio MCP server (`~/maple-connector/maple_mcp.py --stdio`) that the desktop app starts from `~/.config/Claude/claude_desktop_config.json`. There is no remote connector any more (the old Cloudflare-tunnel connector, `mcp__Maple__run_maple`, is retired).
+
+**Tool not available?** Search for `run_maple` by name first. If it is not there, tell Bill; do not fall back to computing by hand without saying so. Likely causes, in order: the chat was not started from the desktop app on STRIX or ASUS (chats from the web, phone, or another machine never get the tool); the app on that machine is not running, or its config was changed without a restart (closing the window does not quit it: `killall -9 claude-desktop`, then reopen); the server failed to start (`~/.config/Claude/logs/main.log`, look for `localMcpBridge`).
+
+**Tool there but runs fail with exit code 3?** The container is not running where the runner expects it: STRIX's runner needs it on STRIX (`docker start maple`), the ssh runner needs it reachable at 192.168.4.73:2222. Never start a second copy on another machine while one runs.
 
 ## What a run returns
 
-Both routes save the script and its output on the server under `~/maple-work/runs/` (connector) or beside the script (wrapper), and return:
+Both routes save the script and its output on the calling machine, under `~/maple-work/runs/` (chat tool) or beside the script (runner), and return:
 
 - **status:** `ok` · `Maple reported an error` · `timed out after Ns`
 - the saved script path
-- the output, one line per result (`prettyprint=0`, `screenwidth=infinity` are set automatically). Connector output is capped at 100,000 characters; the full output stays in the `.out` file.
+- the output, one line per result (`prettyprint=0`, `screenwidth=infinity` are set automatically). Chat-tool output is capped at 100,000 characters; the full output stays in the `.out` file.
 
 Errors:
 - Runtime errors print as `Error, (in proc) message`; syntax errors as `on line N, syntax error, ...`.
@@ -29,11 +34,11 @@ Errors:
 
 ## Workflow
 
-1. Write a complete script: start with `restart;`, keep it self-contained (each run is a fresh kernel; nothing carries over between runs).
+1. Write a complete, self-contained script. Each run is a fresh kernel, so nothing carries over between runs. **Do not start with `restart;`**: it is unnecessary and resets `interface(prettyprint)` to 1, undoing the one-line output setting (results then come back as wide 2-D text). If a script must restart mid-way, follow it with `interface(prettyprint=0, screenwidth=infinity):`.
 2. Give each run a short descriptive `name` so the saved files are findable.
 3. Read the actual output; report results from it, never from what the script was expected to produce.
 4. To reuse a result later in the conversation, either paste its `lprint` form into the next script, or `save` it on the server and `read` it back:
-   `save F, G, "step1.m";` … `read "step1.m";` (relative paths resolve in `~/maple-work/runs/` on the connector route; `save` does not create subdirectories).
+   `save F, G, "step1.m";` … `read "step1.m";`. Relative paths resolve in the **container's** working directory, `~/maple-work/runs` of the `maple` user (on the STRIX host: `~/cocalc/e33e8a2a-50cc-4c35-84e3-634c426d1351/maple-work/runs`), which persists between runs. That is not the directory holding the `.mpl`/`.out` copies on the calling machine. `save` does not create subdirectories.
 
 ## Writing scripts
 
@@ -51,15 +56,15 @@ Errors:
 - Report the check values alongside the symbolic answer.
 - Where a number matters, add a route that does not share Maple's code path: the same quantity from a known formula in numpy, or a limit with a known value. Say that it is independent. (Example: the angle between `u+v` and `v+u` in relativistic velocity addition, checked against the Wigner-rotation formula in Python to 14 digits.)
 
-## Moving results into Python (connector route)
+## Moving results into Python (chat route)
 
-The connector returns text only. To plot or continue numerically in the chat's Python container:
+The chat tool returns text only. To plot or continue numerically in the chat's Python container:
 - symbolic results: `lprint(expr)` or `CodeGeneration[Python](expr)` and use the text directly;
 - data: print a table, e.g. `for t in [seq(0..2, 0.1)] do printf("%.17g %.17g\n", t, evalf(f(t))) end do:`, then parse it in Python and plot there. Verify the numbers before looking at the plot.
 
-`plotsetup(png, plotoutput="fig.png")` writes images on the server; on the connector route you cannot see them, so prefer printed data.
+`plotsetup(png, plotoutput="fig.png")` writes images into the container's working directory; from a chat you cannot see them, so prefer printed data.
 
-## Showing a run as a worksheet (connector route)
+## Showing a run as a worksheet (chat route)
 
 When the user wants the script together with its results typeset, as in a Maple worksheet, publish an HTML artifact built from `templates/worksheet.html` in this skill (copy it; do not rewrite it).
 
@@ -78,4 +83,4 @@ The template typesets with MathJax 3 `tex-svg.js` from cdnjs, which needs no sty
 
 ## Care with the server
 
-Maple can run shell commands (`ssystem`, `system`) and write files, so a run has the same power as Bill at a terminal. Keep work inside `~/maple-work/`. Do not modify, delete or create files elsewhere on the server, or run shell commands beyond reading, unless Bill asks for that specific change.
+Maple can run shell commands (`ssystem`, `system`) and write files, so a run has the same power as the container's `maple` user, whose home holds the Maple install and license. Keep work inside `~/maple-work/`. Do not modify, delete or create files elsewhere on the server, or run shell commands beyond reading, unless Bill asks for that specific change.
