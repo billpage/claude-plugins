@@ -48,8 +48,9 @@ infrastructure" below.
    skill; neither the sandbox nor CI can run it, so a Maple check is
    a recorded run (the script in the repository, the Maple version and
    date with the result), and its main value is as an independent
-   check of code that would otherwise only check itself. Build the check into the companion demo (calling out to
-   the CAS if it isn't Python) so it runs with every verification and
+   check of code that would otherwise only check itself. Build the
+   check into the companion demo (calling out to the CAS if it isn't
+   Python) so it runs with every verification and
    prints the residual (`= 0`) or the exact coefficients. Numerical
    runs are for what cannot be done exactly: sampling, dynamics,
    finite reach, discretisation. The note says which statements are
