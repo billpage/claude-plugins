@@ -1,7 +1,7 @@
 # claude-plugins
 
 Bill Page's Claude skills, kept under version control. One marketplace
-(`billpage-plugins`) with one plugin (`research`) holding seven skills.
+(`billpage-plugins`) with one plugin (`research`) holding eight skills.
 
 ```
 .claude-plugin/marketplace.json     the catalogue
@@ -20,6 +20,7 @@ tools/check_catalogue.py            checks this README and the manifests against
 | `notebook-companion` | Executed Jupyter notebook that pairs with a tutorial and its code. |
 | `pptx-voiceover` | Narrate a slide deck from its speaker notes. |
 | `maple` | Run Maple 2022 in the container on STRIX (local `run_maple` tool in desktop-app chats, or the runner scripts); show a run as a typeset worksheet page. |
+| `sage` | Run SageMath 10.10 in its container on STRIX (local `run_sage` tool in desktop-app chats, as for Maple); conventions of its exterior and Clifford algebras; record-keeping for a recorded run. |
 
 ## Where things are
 
@@ -90,3 +91,11 @@ bundled scripts had fallen behind their originals in `billpage/wpmw`:
   retired tunnel connector; the runners are `run_maple_container.sh` (STRIX) and
   `run_maple_ssh.sh` (other LAN machines) in `~/maple-connector`, also not tracked
   here. Scripts must not start with `restart;`.
+- `sage` was written on 2026-11-24 (version 0.4.0) from the SageMath cross-checks in
+  `billpage/oziewicz` (`supplement/cartan_calculus_in_sympy.md` §§13.5–13.6) and from
+  probes of the `run_sage` tool: container user `sage`, working directory
+  `/home/sage/work/runs` (persists between runs), saved copies in
+  `~/sage-work/host-runs/` on the calling machine, a run stops at the first error.
+  The container runs on STRIX next to Maple's and is reached by the same kind of route
+  (B. Page). The names of its MCP server and of any runner scripts for Claude Code
+  sessions are not yet recorded in the skill; they are not tracked here either.

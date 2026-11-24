@@ -49,15 +49,14 @@ infrastructure" below.
    a recorded run (the script in the repository, the Maple version and
    date with the result), and its main value is as an independent
    check of code that would otherwise only check itself. SageMath
-   runs on the same server, through the `run_sage` tool, under the
+   runs on the same server (skill `sage`, tool `run_sage`), under the
    same rules; its algebraic structures (exterior algebras over any
    ring, Clifford algebras of quadratic forms, ideals, finite fields)
    suit checks of algebraic identities in several ranks and rings,
-   and unlike Maple
-   it is free, so a reader can rerun the check. Build the check into
-   the companion demo (calling out to the CAS if it isn't Python) so
-   it runs with every verification and
-   prints the residual (`= 0`) or the exact coefficients. Numerical
+   and unlike Maple it is free, so a reader can rerun the check.
+   Build the check into the companion demo (calling out to the CAS if
+   it isn't Python) so it runs with every verification and prints the
+   residual (`= 0`) or the exact coefficients. Numerical
    runs are for what cannot be done exactly: sampling, dynamics,
    finite reach, discretisation. The note says which statements are
    verified exactly, with which system, and which numerically.
