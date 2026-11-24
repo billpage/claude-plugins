@@ -20,7 +20,7 @@ tools/check_catalogue.py            checks this README and the manifests against
 | `notebook-companion` | Executed Jupyter notebook that pairs with a tutorial and its code. |
 | `pptx-voiceover` | Narrate a slide deck from its speaker notes. |
 | `maple` | Run Maple 2022 in the container on STRIX (local `run_maple` tool in desktop-app chats, or the runner scripts); show a run as a typeset worksheet page. |
-| `sage` | Run SageMath 10.10 in its container on STRIX (local `run_sage` tool in desktop-app chats, as for Maple); conventions of its exterior and Clifford algebras; record-keeping for a recorded run. |
+| `sage` | Run SageMath 10.10 in its container on STRIX (local `run_sage` tool in desktop-app chats, or the runner scripts, as for Maple); conventions of its exterior and Clifford algebras; record-keeping for a recorded run. |
 
 ## Where things are
 
@@ -97,5 +97,10 @@ bundled scripts had fallen behind their originals in `billpage/wpmw`:
   `/home/sage/work/runs` (persists between runs), saved copies in
   `~/sage-work/host-runs/` on the calling machine, a run stops at the first error.
   The container runs on STRIX next to Maple's and is reached by the same kind of route
-  (B. Page). The names of its MCP server and of any runner scripts for Claude Code
-  sessions are not yet recorded in the skill; they are not tracked here either.
+  (B. Page). Version 0.4.1 (2026-11-24): the routes are recorded. The chat tool is a
+  local stdio MCP server started by the desktop app (`~/maple-connector/sage_mcp.py`);
+  the runners for Claude Code sessions are `run_sage_container.sh` (STRIX, `docker
+  exec`) and `run_sage_ssh.sh` (other LAN machines, ssh to the STRIX host), both in
+  `~/maple-connector` and not tracked here (copies are kept in the claude.ai project
+  "Compute"). As for `maple`, ASUS and STRIX hold server copies of the skill under
+  `~/.claude/skills/sage/`; after merging a change to this skill, update them to match.
