@@ -1,7 +1,7 @@
 # claude-plugins
 
 Bill Page's Claude skills, kept under version control. One marketplace
-(`billpage-plugins`) with one plugin (`research`) holding eight skills.
+(`billpage-plugins`) with one plugin (`research`) holding nine skills.
 
 ```
 .claude-plugin/marketplace.json     the catalogue
@@ -21,6 +21,7 @@ tools/check_catalogue.py            checks this README and the manifests against
 | `pptx-voiceover` | Narrate a slide deck from its speaker notes. |
 | `maple` | Run Maple 2022 in the container on STRIX (local `run_maple` tool in desktop-app chats, or the runner scripts); show a run as a typeset worksheet page. |
 | `sage` | Run SageMath 10.10 in its container on STRIX (local `run_sage` tool in desktop-app chats, or the runner scripts, as for Maple); conventions of its exterior and Clifford algebras; record-keeping for a recorded run. |
+| `fricas` | Run FriCAS 1.4.0 (SBCL 2.6.10) in its container on STRIX (local `run_fricas` tool in desktop-app chats, or the runner scripts); release and dev builds; Spad compilation; error and output semantics; record-keeping with FriCAS's unit-test package. |
 
 ## Where things are
 
