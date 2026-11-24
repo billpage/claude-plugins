@@ -1,22 +1,32 @@
 ---
 name: sage
-description: Run SageMath 10.10 computations on Bill's server (exact algebra over any ring, exterior and Clifford algebras, polynomial ideals and Gröbner bases, finite fields, number theory, symbolic calculus). In claude.ai chats started from the Claude desktop app use the run_sage tool. Use when an identity is best checked with algebraic structures rather than SymPy expressions, for checks in several ranks or over several rings, for an independent check of a project's own code, or when the user mentions Sage or .sage files. Covers the CliffordAlgebra factor of 2 and the record-keeping rules for a recorded run.
+description: Run SageMath 10.10 computations in its Docker container on Bill's STRIX server (exact algebra over any ring, exterior and Clifford algebras, polynomial ideals and Gröbner bases, finite fields, number theory, symbolic calculus). In claude.ai chats started from the Claude desktop app use the run_sage tool. Use when an identity is best checked with algebraic structures rather than SymPy expressions, for checks in several ranks or over several rings, for an independent check of a project's own code, or when the user mentions Sage or .sage files. Covers the CliffordAlgebra factor of 2 and the record-keeping rules for a recorded run.
 ---
 
 # Running SageMath
 
-SageMath 10.10 (Python 3.12) runs in a Docker container on Bill's server, as the user
-`sage`. Unlike Maple it is free software, so anyone can rerun a Sage check with their
-own installation (`sage script.sage`); the server is a convenience, not a licence.
+SageMath 10.10 (Python 3.12) runs in its own Docker container on STRIX, next to the
+Maple container, as the user `sage`. The route to it is the one the `maple` skill
+describes for Maple: in a chat, a local MCP server that the Claude desktop app starts
+reaches the container. Unlike Maple, Sage is free software with no licence tied to the
+container, so anyone can rerun a Sage check with their own installation
+(`sage script.sage`).
 
 | Where you are | How to run Sage |
 |---|---|
-| claude.ai chat started from the Claude desktop app | the tool `run_sage(code, name, timeout)`, listed as `mcp__remote-devices__sage__run_sage` |
-| Claude Code session | no route is documented yet; ask Bill |
+| claude.ai chat started from the Claude desktop app on STRIX or ASUS | the tool `run_sage(code, name, timeout)`, listed as `mcp__remote-devices__sage__run_sage` |
+| Claude Code session on STRIX or another LAN machine | runner scripts as for Maple; their names are not yet recorded in this skill, so ask Bill |
+
+The calling machine is visible in the run: a call from ASUS runs in the container as
+`ASUS-<time>-<name>.sage.py`.
 
 **Tool not available?** Search for `run_sage` by name first (it may be deferred). If it is
 not there, tell Bill; do not fall back to computing by hand, or to SymPy, without saying
-so. A chat started from the web or the phone never gets the tool.
+so. The likely causes are those listed in the `maple` skill: the chat was not started
+from the desktop app on STRIX or ASUS (chats from the web or the phone never get the
+tool); the app is not running, or its configuration changed without a restart; or the
+local server failed to start (`~/.config/Claude/logs/main.log`). If runs fail because the
+container is down, that is for Bill to restart; never start a second container.
 
 ## What a run returns
 
