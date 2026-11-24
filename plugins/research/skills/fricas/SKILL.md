@@ -145,7 +145,10 @@ docker exec fricas fricas-variant                       # show the default and t
 
 `variant="dev"` runs the build that `install/current` points to (set by `--activate`);
 `variant="<name>"` runs a specific build. A variant that has not been built returns exit
-3 with "variant '…' is not built". Git work happens on the host, never in the
+3 with "variant '…' is not built". To see which FriCAS ran, use `)lisp |$build_version|`:
+`"FriCAS 1.4.0"` for the release, `"FriCAS <date>git"` for a build of the git trunk (the
+date of upstream's last `configure.ac` change, e.g. `FriCAS 2025.12.23git` for the first
+build, `master`, of 2026-11-24). Build logs are in `~/fricas-dev/build/<name>/build.log`. Git work happens on the host, never in the
 container: one `claude/<topic>` branch per change, pushed to `fricas-dev`; Bill opens
 and merges the pull requests to fricas/fricas. Run `fricas-dev-build` only when Bill asks
 for a build or the task needs one; a full build takes minutes and replaces
