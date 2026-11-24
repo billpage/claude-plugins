@@ -1,6 +1,6 @@
 ---
 name: sage
-description: Run SageMath 10.10 computations in its Docker container on Bill's STRIX server (exact algebra over any ring, exterior and Clifford algebras, polynomial ideals and Gröbner bases, finite fields, number theory, symbolic calculus). In claude.ai chats started from the Claude desktop app use the run_sage tool. Use when an identity is best checked with algebraic structures rather than SymPy expressions, for checks in several ranks or over several rings, for an independent check of a project's own code, or when the user mentions Sage or .sage files. Covers the CliffordAlgebra factor of 2 and the record-keeping rules for a recorded run.
+description: Run SageMath 10.10 computations in its Docker container on Bill's STRIX server (exact algebra over any ring, exterior and Clifford algebras, polynomial ideals and Gröbner bases, finite fields, number theory, symbolic calculus). In claude.ai chats started from the Claude desktop app use the run_sage tool; in Claude Code sessions use the runner scripts in ~/maple-connector. Use when an identity is best checked with algebraic structures rather than SymPy expressions, for checks in several ranks or over several rings, for an independent check of a project's own code, or when the user mentions Sage or .sage files. Covers the CliffordAlgebra factor of 2 and the record-keeping rules for a recorded run.
 ---
 
 # Running SageMath
@@ -15,7 +15,14 @@ container, so anyone can rerun a Sage check with their own installation
 | Where you are | How to run Sage |
 |---|---|
 | claude.ai chat started from the Claude desktop app on STRIX or ASUS | the tool `run_sage(code, name, timeout)`, listed as `mcp__remote-devices__sage__run_sage` |
-| Claude Code session on STRIX or another LAN machine | runner scripts as for Maple; their names are not yet recorded in this skill, so ask Bill |
+| Claude Code session on STRIX | `~/maple-connector/run_sage_container.sh script.sage [timeout_seconds]` (runs `docker exec` locally) |
+| Claude Code session on another LAN machine (e.g. ASUS) | `~/maple-connector/run_sage_ssh.sh script.sage [timeout_seconds]` (ssh to the STRIX host, `wspage@192.168.4.73` port 22 with key login, which runs `run_sage_container.sh` there) |
+
+The chat tool is a local stdio MCP server, `~/maple-connector/sage_mcp.py`, that the desktop
+app starts from `~/.config/Claude/claude_desktop_config.json`, with `SAGE_RUNNER` set to
+`run_sage_container.sh` on STRIX and to `run_sage_ssh.sh` on ASUS. Both runners write
+`script.out` beside the script and exit with 0 (ok), 1 (Sage raised an error), 124
+(timed out), 2 (usage) or 3 (container not running, or ssh to STRIX failed).
 
 The calling machine is visible in the run: a call from ASUS runs in the container as
 `ASUS-<time>-<name>.sage.py`.
@@ -25,14 +32,19 @@ not there, tell Bill; do not fall back to computing by hand, or to SymPy, withou
 so. The likely causes are those listed in the `maple` skill: the chat was not started
 from the desktop app on STRIX or ASUS (chats from the web or the phone never get the
 tool); the app is not running, or its configuration changed without a restart; or the
-local server failed to start (`~/.config/Claude/logs/main.log`). If runs fail because the
-container is down, that is for Bill to restart; never start a second container.
+local server failed to start (`~/.config/Claude/logs/main.log`).
+
+**Tool there but runs fail with exit code 3?** Either the `sage` container is not running on
+STRIX (`docker ps` there; restarting it is for Bill, with `docker start sage`), or, from
+ASUS, ssh to STRIX failed (the runner uses `-o BatchMode=yes`, so it needs key login and
+never prompts). Never start a second container.
 
 ## What a run returns
 
-- **status:** `ok` · `Sage raised an error` · `timed out`
+- **status:** `ok` · `Sage raised an error` · `timed out after Ns` · `container not reachable` (exit code 3)
 - the path of the saved script on the calling machine,
-  `~/sage-work/host-runs/<YYYYMMDD-HHMMSS>-<name>.sage`
+  `~/sage-work/host-runs/<YYYYMMDD-HHMMSS>-<name>.sage`, with its `.out` beside it. A run
+  from ASUS also leaves a copy on STRIX, `~/sage-work/host-runs/ASUS-<time>-<name>.sage`
 - everything the script printed. Only `print()` output comes back: a bare expression on a
   line is not echoed, as it would be at the Sage prompt.
 
