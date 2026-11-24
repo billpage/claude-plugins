@@ -53,8 +53,8 @@ infrastructure" below.
    same rules; its algebraic structures (exterior algebras over any
    ring, Clifford algebras of quadratic forms, ideals, finite fields)
    suit checks of algebraic identities in several ranks and rings,
-   and unlike Maple
-   it is free, so a reader can rerun the check. Build the check into
+   and unlike Maple it is free, so a reader can rerun the check.
+   Build the check into
    the companion demo (calling out to the CAS if it isn't Python) so
    it runs with every verification and
    prints the residual (`= 0`) or the exact coefficients. Numerical
