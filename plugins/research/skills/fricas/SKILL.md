@@ -1,0 +1,203 @@
+---
+name: fricas
+description: Run FriCAS 1.4.0 (on SBCL 2.6.10) in its Docker container on Bill's STRIX server: computer algebra with a strongly typed library (symbolic integration with the Risch algorithm, exact algebra over towers of domains, polynomials and Gröbner bases, series, linear algebra, number theory), compiling and testing Spad code, and native Lisp. In claude.ai chats started from the Claude desktop app use the run_fricas tool; in Claude Code sessions use the runner scripts in ~/maple-connector. Use when the user mentions FriCAS, Axiom, Spad or .input/.spad files, when a computation needs FriCAS's types or integrator, for an independent check of a Maple or Sage result, or for FriCAS development (release or dev build). Covers error and output semantics, Spad compilation, the release/dev variants and record-keeping with FriCAS's own unit-test package.
+---
+
+# Running FriCAS
+
+FriCAS 1.4.0, built from the fricas/fricas git repository with GMP on SBCL 2.6.10 (built
+from source, 8 GiB heap), runs in its own Docker container `fricas` on STRIX, next to the
+Maple and Sage containers, as the user `fricas`. The route to it is the one the `maple`
+and `sage` skills describe: in a chat, a local MCP server that the Claude desktop app
+starts reaches the container. FriCAS is free software (BSD), so anyone can rerun a check
+with their own installation (`fricas -nosman < file.input`).
+
+| Where you are | How to run FriCAS |
+|---|---|
+| claude.ai chat started from the Claude desktop app on STRIX or ASUS | the tool `run_fricas(code, name, timeout, variant, output, spad)`, listed as `mcp__remote-devices__fricas__run_fricas` |
+| Claude Code session on STRIX | `~/maple-connector/run_fricas_container.sh DIR/STEM.input [timeout_seconds]` (runs `docker exec` locally) |
+| Claude Code session on another LAN machine (e.g. ASUS) | `~/maple-connector/run_fricas_ssh.sh DIR/STEM.input [timeout_seconds]` (ssh to the STRIX host, `wspage@192.168.4.73` port 22 with key login, which runs `run_fricas_container.sh` there) |
+
+The runners take `FRICAS_VARIANT` (`release`, `dev` or a build name) and `FRICAS_OUTPUT`
+(`1d` or `2d`) from the environment, and send `DIR/STEM.spad` along if it exists. They
+write `STEM.out` (cleaned output) and `STEM.log` (raw output) beside the script and exit
+with 0 (ok), 1 (FriCAS reported an error), 124 (timed out), 2 (usage) or 3 (container not
+running, variant not built, or ssh to STRIX failed). The chat tool is a local stdio MCP
+server, `~/maple-connector/fricas_mcp.py`, that the desktop app starts from
+`~/.config/Claude/claude_desktop_config.json`, with `FRICAS_RUNNER` set to
+`run_fricas_container.sh` on STRIX and to `run_fricas_ssh.sh` on ASUS.
+
+The setup (Dockerfile, Makefile, runners, installer) and its test record are in the
+Compute project: `claude/strix-fricas-container-plan.md`, `claude/fricas-docker/`,
+`claude/fricas-tool/`.
+
+**Tool not available?** Search for `run_fricas` by name first (it may be deferred). If it
+is not there, tell Bill; do not fall back to computing by hand, or to SymPy, without
+saying so. The likely causes are those in the `maple` skill: the chat was not started from
+the desktop app on STRIX or ASUS (web and phone chats never get the tool); the app is not
+running, or its configuration changed without a restart (`killall -9 claude-desktop`,
+then reopen); or the local server failed to start (`~/.config/Claude/logs/main.log`).
+
+**Status "container not reachable, or the requested variant is not built" (exit 3)?** The
+output says which: "variant 'dev' is not built" means there is no dev build of that name
+yet (see *Release and dev builds*); otherwise the `fricas` container is not running on
+STRIX (`docker ps` there; restarting it is for Bill, `docker start fricas` or `make run`
+in `~/fricas-docker`), or, from ASUS, ssh to STRIX failed. Never start a second container.
+
+## What a run returns
+
+- **status:** `ok` · `FriCAS reported an error (run stopped there)` · `timed out after Ns` ·
+  exit code 3 as above
+- `variant` and `output` used, and the saved script on the calling machine,
+  `~/fricas-work/host-runs/<YYYYMMDD-HHMMSS>-<name>/<same>.input` (with `.spad`, `.out`,
+  `.log` beside it). In the container the run happens in
+  `/home/fricas/work/runs/<stem>/` (= `~/fricas-work/runs/` on STRIX); a call from ASUS
+  uses `ASUS-<stem>`.
+- the output. The script is run with `)read`, so **every input line is echoed** before its
+  result; the banner and prompts are removed. Each result is followed by its type, as
+  `   Type: Integer`.
+
+**Output format.** By default (`output="1d"`) results are printed on one line by FriCAS's
+`Format1D`: `3*5*17*257*641*65537*6700417`, `sqrt(%pi)`, `2*x*%e^(x^2)*sin(x)+cos(x)*%e^(x^2)`,
+`[[1, 2], [3, 4]]` for a matrix, `nthRoot(x, 3)` for x^(1/3). This form is unambiguous and
+can be pasted back as input. `output="2d"` gives FriCAS's classic 2-D display with
+equation numbers, which is what Bill sees at a terminal.
+
+**Errors stop the run.** The runner sets `)set breakmode quit`, so the first error of any
+kind ends the run with status "FriCAS reported an error": an unknown or inapplicable
+operation ("Cannot find a definition or applicable library operation…"), a library error
+(">> Error detected within library code"), a parse error, a Lisp error
+(">> System error"), a Spad compile error, a missing file, or control-stack exhaustion
+from runaway recursion. The message at the end of the output is the error to fix; lines
+after it were not run. (Maple carries on after an error; Sage stops, like FriCAS here.)
+
+## Workflow
+
+1. Write a complete script; each call is a fresh FriCAS process with nothing defined.
+   Give it a short descriptive `name`. Do not end it with `)quit`.
+2. Pass a `timeout` that fits (seconds, at most 1800). FriCAS can run a long time on a
+   hard integral or a large Gröbner basis; probe with smaller cases first.
+3. Read the actual output and report results from it, never from what the script was
+   expected to print. Check the `Type:` too: a result of an unexpected type often means
+   the interpreter chose a different operation than intended.
+
+## Writing scripts
+
+- One command per line. A long command continues onto the next line with `_` at the end
+  of the line. In an `.input` file, an indented block after `==` or `repeat` continues the
+  line above (pile syntax).
+- `x := expr` assigns; `f(x) == expr` defines a function (compiled on first use, with
+  "Compiling function f with type …" in the output); `f(n : Integer) : Integer == …`
+  declares its types.
+- Constants: `%pi`, `%e`, `%i`, `%plusInfinity`, `%minusInfinity`. Numerical value:
+  `numeric(expr)` or `expr :: Float`; precision `digits(40)`.
+- Types: `expr :: T` converts, `f(x)$D` picks the operation from domain `D`, `expr @ T`
+  selects by result type. `)show D` lists a domain's operations, `)display op f` the
+  signatures of `f`, `)what op name` searches.
+- **`=` builds an Equation, not a Boolean.** `a = b` is an `Equation`; for a truth value
+  write `(a = b)@Boolean` or use `zero?(a - b)`. This matters inside `if` and in tests.
+- Calculus: `D(f, x)`, `integrate(f, x)`, `integrate(f, x = a..b)`, `limit(f, x = a)`,
+  `series(f, x = 0)`, `solve(eq, x)`, `factor`, `simplify`, `normalize`.
+- Exact rings are typed: `Polynomial Integer`, `Fraction Polynomial Integer`,
+  `PrimeField 19`, `Matrix Fraction Integer`, `SquareMatrix(4, F)`. Results in
+  `Expression Integer` are canonical rational functions of kernels, not unevaluated
+  trees.
+- Native Lisp (SBCL) through `)lisp form`; the result prints as `Value = …`.
+
+## Spad code
+
+Pass Spad source as `spad`: it is saved as `<stem>.spad` beside the script and compiled
+with `)compile` before the script runs, in the run's own directory (the NRLIBs stay
+there). A minimal package:
+
+```
+)abbrev package GOODPK GoodPk
+GoodPk() : with
+    sq : Integer -> Integer
+  == add
+    sq(n) == n*n
+```
+
+then call it as `sq(12)$GoodPk`. Notes:
+- The abbreviation is at most 7 upper-case letters and must not clash with an existing
+  constructor (`)abbrev query ABBR` checks).
+- Compilation prints a lot: the Spad compiler's progress, "Not documented!!!!" for
+  missing `++` comments, and SBCL's compile log with STYLE-WARNINGs. That is normal. A
+  real compile error ("comp fails at level …", "Apparent user error") stops the run.
+- `)compile` and `)lib` reset the `Format1D` output setting in FriCAS 1.4.0 (results
+  would then print nothing). The runner re-applies it after every system-command line,
+  so this needs no action; it is mentioned so that a bare FriCAS session elsewhere is
+  not misread.
+- New code in a new file needs no dev build. Changing existing library, interpreter,
+  Boot or Lisp code does: see the next section.
+
+## Release and dev builds
+
+`variant="release"` (default) is FriCAS 1.4.0 as installed in the image. Bill's
+development clone is `~/fricas-dev/src/fricas` on STRIX (origin
+`git@github.com:billpage/fricas-dev.git`, upstream fricas/fricas); builds of it are made
+inside the container and installed under `~/fricas-dev/install/<name>`:
+
+```bash
+docker exec fricas fricas-dev-build <name> --activate   # first run configures; later runs are incremental
+docker exec fricas fricas-variant                       # show the default and the builds
+```
+
+`variant="dev"` runs the build that `install/current` points to (set by `--activate`);
+`variant="<name>"` runs a specific build. A variant that has not been built returns exit
+3 with "variant '…' is not built". To see which FriCAS ran, use `)lisp |$build_version|`:
+`"FriCAS 1.4.0"` for the release, `"FriCAS <date>git"` for a build of the git trunk (the
+date of upstream's last `configure.ac` change, e.g. `FriCAS 2025.12.23git` for the first
+build, `master`, of 2026-11-24). Build logs are in `~/fricas-dev/build/<name>/build.log`. Git work happens on the host, never in the
+container: one `claude/<topic>` branch per change, pushed to `fricas-dev`; Bill opens
+and merges the pull requests to fricas/fricas. Run `fricas-dev-build` only when Bill asks
+for a build or the task needs one; a full build takes minutes and replaces
+`install/<name>`.
+
+## Record-keeping
+
+A FriCAS check that supports a statement in a repository is a **recorded run**:
+
+1. The script lives in the repository (`src/<name>.input`, Spad in `src/<name>.spad`),
+   not only in the chat.
+2. It uses FriCAS's own unit-test package (`unittest.spad`, used by FriCAS's test suite):
+
+   ```
+   )expose UnittestCount UnittestAux Unittest
+   testsuite "name"
+   testcase "first group"
+   testEquals("D(sin(x)^2, x)", "2*sin(x)*cos(x)")
+   testTrue("zero?(factor(2^64-1) - (2^64-1))")
+   xftestEquals("1+1", "3")              -- must fail: counted as an expected failure
+   testLibraryError("1/0")               -- must raise a library error
+   statistics()
+   ```
+
+   The arguments are **strings** (unevaluated code). `testsuite` and `testcase` clear all
+   user variables, so each test case must define what it uses. A failing test does not stop the run;
+   the run is judged by the `statistics()` summary: `unexpected failures: 0` and
+   `unexpected passes: 0`.
+3. Include variants that **must fail** (`xftestEquals`), so a check that cannot fail is
+   noticed.
+4. The note that cites the run gives the FriCAS version and variant, the date, the saved
+   run name and the summary lines.
+5. CI cannot run FriCAS unless the repository's CI installs it. Say so in the script
+   header and the note.
+
+## Verification
+
+- Check a symbolic result numerically (`numeric(eval(expr, x = 0.37))` against a direct
+  numerical evaluation) and, for an identity, simplify the difference
+  (`normalize(lhs - rhs)`, `zero?(…)`).
+- Where a result matters, add a route that does not share FriCAS's code: Maple (skill
+  `maple`), Sage (skill `sage`), or a hand derivation. Say which route is independent.
+  FriCAS's Risch integrator often decides elementary integrability where the others
+  return an unevaluated integral; when they disagree, check by differentiating.
+
+## Care with the server
+
+A FriCAS run can execute shell commands (`)system`) and Lisp with the rights of the
+container's `fricas` user, which is Bill's user ID on the mounted folders
+`~/fricas-work` and `~/fricas-dev`. Keep files inside the run's directory. Do not modify,
+delete or create files elsewhere, touch `~/fricas-dev/src` (Bill's git clone), or run
+shell commands beyond reading, unless Bill asks for that specific change.
