@@ -49,7 +49,7 @@ infrastructure" below.
    a recorded run (the script in the repository, the Maple version and
    date with the result), and its main value is as an independent
    check of code that would otherwise only check itself. SageMath
-   runs on the same server, through the `run_sage` tool, under the
+   runs on the same server (skill `sage`, tool `run_sage`), under the
    same rules; its algebraic structures (exterior algebras over any
    ring, Clifford algebras of quadratic forms, ideals, finite fields)
    suit checks of algebraic identities in several ranks and rings,
