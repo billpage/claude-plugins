@@ -105,3 +105,14 @@ bundled scripts had fallen behind their originals in `billpage/wpmw`:
   `~/maple-connector` and not tracked here (copies are kept in the claude.ai project
   "Compute"). As for `maple`, ASUS and STRIX hold server copies of the skill under
   `~/.claude/skills/sage/`; after merging a change to this skill, update them to match.
+- `fricas` was written on 2026-11-24 (version 0.5.0) in the claude.ai project "Compute",
+  together with the `fricas` container and `run_fricas` tool (`billpage/fricas-docker`).
+  Version 0.5.1 (2026-11-24, FriCAS project): a section on Spad add-on libraries
+  compiled from a git branch (fetch at a commit with `curl`, `)compile` in one run,
+  `)lib` twice and test in a second run, because of a COSIG load-order problem in
+  1.4.0's `)lib`), checked on `billpage/fricas-dev` commit `74b375b8` (runs
+  `ASUS-20261124-221331-addon-compile`, `ASUS-20261124-221344-addon-test`: 47 tests,
+  0 unexpected failures); and the `fricas-dev` branch layout (`master` mirrors
+  upstream, `dev` is Bill's experimental FriCAS, PRs from `claude/<topic>` into `dev`).
+  ASUS and STRIX hold server copies under `~/.claude/skills/fricas/`; after merging a
+  change to this skill, update them to match.

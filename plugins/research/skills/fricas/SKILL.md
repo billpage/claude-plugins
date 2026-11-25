@@ -129,7 +129,55 @@ then call it as `sq(12)$GoodPk`. Notes:
   so this needs no action; it is mentioned so that a bare FriCAS session elsewhere is
   not misread.
 - New code in a new file needs no dev build. Changing existing library, interpreter,
-  Boot or Lisp code does: see the next section.
+  Boot or Lisp code does: see "Release and dev builds".
+
+## Spad add-on libraries from a git branch
+
+For Spad code that lives in a repository and is still changing (for example
+`src/algebra/sexpr.spad` on `billpage/fricas-dev`), keep it out of the FriCAS build and
+treat it as an add-on library, compiled against the release. No rebuild of FriCAS is
+needed for any change to it. One cycle is two runs:
+
+1. **Compile run.** Fetch the file from GitHub at a **commit hash** (not a branch name,
+   so the record says exactly what was compiled) into the run's own directory, then
+   `)compile` it. The container has `curl` and can reach `raw.githubusercontent.com`:
+
+   ```
+   )system curl -sSfo lib.spad https://raw.githubusercontent.com/OWNER/REPO/COMMIT/PATH.spad && sha256sum lib.spad
+   )compile lib.spad
+   ```
+
+   The NRLIBs stay in `~/fricas-work/runs/<host>-<stem>/` on STRIX
+   (`/home/fricas/work/runs/<host>-<stem>/` in the container; `<host>` is `ASUS` or
+   `STRIX`). Note that directory. Use a separate run for testing, because the output a
+   run returns is cut at about 100 KB and a large compile fills it. The status line at
+   the top still says whether the compile succeeded.
+2. **Test run.** Load the compiled libraries and read a test file fetched the same way:
+
+   ```
+   )lib )dir /home/fricas/work/runs/<host>-<stem>
+   )lib )dir /home/fricas/work/runs/<host>-<stem>
+   )system curl -sSfo tests.input https://raw.githubusercontent.com/OWNER/REPO/COMMIT/PATH.input && sha256sum tests.input
+   )read tests.input
+   ```
+
+   **Load twice.** In FriCAS 1.4.0, `)lib` computes each constructor's COSIG (which
+   arguments are types) when it registers the NRLIB, and `)lib )dir` registers them in
+   reverse alphabetical order. A domain or package whose argument is typed by a category
+   from the same library that is registered later gets a wrong COSIG. Its types then
+   print to InputForm as `(error "Bad value")`, and declaring a variable of such a type
+   fails ("The index 3 is too large…"). The second `)lib` recomputes the COSIGs with
+   every category known. A session that `)compile`d the file itself is not affected, and
+   neither is a full FriCAS build.
+
+Then record the commit, both run names and the `statistics()` summary in the pull
+request or note. Add the file to the build (`src/algebra/Makefile.in`,
+`src/algebra/exposed.lsp`) only once its design settles.
+
+A fetch from GitHub works for public repositories. A private repository's files are not
+reachable this way; read Bill's dev clone instead (it is mounted in the container at
+`/home/fricas/dev`, so `git -C /home/fricas/dev/src/fricas show REV:PATH > lib.spad`
+works for anything already fetched there), and do not modify that clone.
 
 ## Release and dev builds
 
@@ -148,11 +196,20 @@ docker exec fricas fricas-variant                       # show the default and t
 3 with "variant '…' is not built". To see which FriCAS ran, use `)lisp |$build_version|`:
 `"FriCAS 1.4.0"` for the release, `"FriCAS <date>git"` for a build of the git trunk (the
 date of upstream's last `configure.ac` change, e.g. `FriCAS 2025.12.23git` for the first
-build, `master`, of 2026-11-24). Build logs are in `~/fricas-dev/build/<name>/build.log`. Git work happens on the host, never in the
-container: one `claude/<topic>` branch per change, pushed to `fricas-dev`; Bill opens
-and merges the pull requests to fricas/fricas. Run `fricas-dev-build` only when Bill asks
-for a build or the task needs one; a full build takes minutes and replaces
-`install/<name>`.
+build, `master`, of 2026-11-24). Build logs are in `~/fricas-dev/build/<name>/build.log`. Git work happens on the host or in a
+chat's own clone, never in the container: one `claude/<topic>` branch per change, pushed
+to `fricas-dev`. `fricas-dev-build` builds whichever branch is checked out in
+`~/fricas-dev/src/fricas`.
+
+Branches of `fricas-dev`: `master` is an untouched mirror of fricas/fricas; `dev` is Bill's
+experimental FriCAS (revived old work and new development from other projects). Claude
+opens pull requests from `claude/<topic>` into `dev`, and Bill reviews and merges them.
+Bill's own development build is that branch built with `fricas-dev-build devel
+--activate`, so `variant="dev"` runs it. Do not name a build `dev`, because `dev` is the
+variant alias for `install/current`. A contribution to fricas/fricas starts from a fresh
+branch off upstream `master`, not from `dev`, and Bill opens that pull request. Run
+`fricas-dev-build` only when Bill asks for a build or the task needs one; a full build
+takes minutes and replaces `install/<name>`.
 
 ## Record-keeping
 
