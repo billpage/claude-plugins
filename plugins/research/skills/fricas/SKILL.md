@@ -231,7 +231,10 @@ A FriCAS check that supports a statement in a repository is a **recorded run**:
    ```
 
    The arguments are **strings** (unevaluated code). `testsuite` and `testcase` clear all
-   user variables, so each test case must define what it uses. A failing test does not stop the run;
+   user variables **and macros**, so each test case must define what it uses and must name
+   types in full: after `SP ==> SymbolicPair Integer` and a `testcase`, `x : SP` fails with
+   "SP is not a valid type", and with `)set break resume` the tests then run silently in
+   whatever type the interpreter picks. A failing test does not stop the run;
    the run is judged by the `statistics()` summary: `unexpected failures: 0` and
    `unexpected passes: 0`.
 3. Include variants that **must fail** (`xftestEquals`), so a check that cannot fail is

@@ -114,5 +114,8 @@ bundled scripts had fallen behind their originals in `billpage/wpmw`:
   `ASUS-20261124-221331-addon-compile`, `ASUS-20261124-221344-addon-test`: 47 tests,
   0 unexpected failures); and the `fricas-dev` branch layout (`master` mirrors
   upstream, `dev` is Bill's experimental FriCAS, PRs from `claude/<topic>` into `dev`).
+  Version 0.5.2 (2026-11-25, FriCAS project): `testsuite`/`testcase` clear macros as
+  well as variables (found when a recorded run silently fell back to `Expression`;
+  run `ASUS-20261125-112833-sympair-recorded`).
   ASUS and STRIX hold server copies under `~/.claude/skills/fricas/`; after merging a
   change to this skill, update them to match.
