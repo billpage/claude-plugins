@@ -46,6 +46,27 @@ claude plugin install research@billpage-plugins
 claude plugin validate .                                 # after every edit
 ```
 
+## Updating the server copies on ASUS and STRIX
+
+ASUS and STRIX keep their own copies of some skills under `~/.claude/skills/<name>/`
+(currently `maple`, `sage` and `fricas`). After merging a change to one of those skills,
+run this on each machine, with `SKILL` set to the skill's name:
+
+```bash
+SKILL=fricas
+cd /tmp && rm -rf cp-skill && git clone -q --depth 1 git@github.com:billpage/claude-plugins.git cp-skill
+cp ~/.claude/skills/$SKILL/SKILL.md ~/.claude/skills/$SKILL/SKILL.md.bak-$(date +%Y%m%d)
+cp cp-skill/plugins/research/skills/$SKILL/SKILL.md ~/.claude/skills/$SKILL/SKILL.md
+sha256sum cp-skill/plugins/research/skills/$SKILL/SKILL.md ~/.claude/skills/$SKILL/SKILL.md
+rm -rf cp-skill
+```
+
+The two checksums must be the same. Delete the `.bak` file once they are.
+
+The repository is private, so `curl` from `raw.githubusercontent.com` returns 404.
+The clone goes over ssh, which works on both machines. Wrapper scripts that are not
+tracked here (such as `run_maple.sh`) are not touched.
+
 ## Rules
 
 - `main` is **not** protected by GitHub settings: the repository is private,
@@ -86,7 +107,8 @@ bundled scripts had fallen behind their originals in `billpage/wpmw`:
   (protected names, worksheet view, `templates/worksheet.html`). The server also
   holds its own copy under `~/.claude/skills/maple/` together with `run_maple.sh`,
   which is not in this repository. After merging a change to this skill, update the
-  server copy of `SKILL.md` to match; the wrapper script is not tracked here.
+  server copy of `SKILL.md` to match (see "Updating the server copies"); the
+  wrapper script is not tracked here.
   Version 0.3.7 (2026-11-23): the claude.ai route is now a local stdio MCP server
   started by the desktop app (`~/maple-connector/maple_mcp.py --stdio`), not the
   retired tunnel connector; the runners are `run_maple_container.sh` (STRIX) and
@@ -104,7 +126,8 @@ bundled scripts had fallen behind their originals in `billpage/wpmw`:
   exec`) and `run_sage_ssh.sh` (other LAN machines, ssh to the STRIX host), both in
   `~/maple-connector` and not tracked here (copies are kept in the claude.ai project
   "Compute"). As for `maple`, ASUS and STRIX hold server copies of the skill under
-  `~/.claude/skills/sage/`; after merging a change to this skill, update them to match.
+  `~/.claude/skills/sage/`; after merging a change to this skill, update them to match
+  (see "Updating the server copies").
 - `fricas` was written on 2026-11-24 (version 0.5.0) in the claude.ai project "Compute",
   together with the `fricas` container and `run_fricas` tool (`billpage/fricas-docker`).
   Version 0.5.1 (2026-11-24, FriCAS project): a section on Spad add-on libraries
@@ -118,4 +141,5 @@ bundled scripts had fallen behind their originals in `billpage/wpmw`:
   well as variables (found when a recorded run silently fell back to `Expression`;
   run `ASUS-20261125-112833-sympair-recorded`).
   ASUS and STRIX hold server copies under `~/.claude/skills/fricas/`; after merging a
-  change to this skill, update them to match.
+  change to this skill, update them to match (see "Updating the server copies"; last
+  done 2026-11-25 for `f57cc86`, sha256 `032b077f…`).
