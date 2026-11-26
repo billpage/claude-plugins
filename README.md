@@ -154,3 +154,8 @@ bundled scripts had fallen behind their originals in `billpage/wpmw`:
   `grind`, `decide`, `exact?`; `native_decide` adds an axiom). As for `fricas`, ASUS and
   STRIX should hold server copies under `~/.claude/skills/lean/` (see "Updating the
   server copies").
+  Version 0.6.1 (2026-11-26): made explicit that the container serves any repository
+  with a `lean/` project, not only fricas-symbolic; a table of Mathlib areas for the
+  other projects (Clifford and exterior algebras, quadratic forms, matrices, inner
+  products, derivatives, integrals), checked in run `20261126-151648-mathlib-areas`;
+  cross-system verification generalised beyond FriCAS; the Clifford convention (`v² = Q(v)`, anticommutator = `polar Q` = 2g, as in Sage), checked in run `20261126-151720-clifford-polar`.

@@ -176,13 +176,51 @@ A theorem that supports a statement in a repository is a **recorded result** onl
 A statement checked in Lean is only as good as its formalisation: say in words what the
 Lean statement says and how it maps to the claim in the paper or note.
 
+## Lean in a research repository
+
+The setup is not tied to one project: any of Bill's repositories can have a `lean/`
+project (fricas-symbolic was the first; the Oziewicz / algebra-of-observers work and
+others may follow). One Lean project per repository, in `lean/`, with the same pins;
+Bill registers the repository on STRIX when it first needs `lean_build`.
+
+What is worth formalising is what the repository's argument rests on: algebraic
+identities, lemmas a derivation uses, properties of an algorithm. Mathlib areas checked
+on this installation (`#check` in run `20261126-151648-mathlib-areas`):
+
+| Topic | Mathlib | Import |
+|---|---|---|
+| Clifford algebra of a quadratic form; `ι Q v * ι Q v = algebraMap R _ (Q v)` | `CliffordAlgebra`, `CliffordAlgebra.ι`, `CliffordAlgebra.ι_sq_scalar` | `Mathlib.LinearAlgebra.CliffordAlgebra.Basic` (grading: `…CliffordAlgebra.Grading`) |
+| Exterior algebra; `ι R m * ι R m = 0` | `ExteriorAlgebra`, `ExteriorAlgebra.ι_sq_zero` | `Mathlib.LinearAlgebra.ExteriorAlgebra.Basic` |
+| Quadratic forms | `QuadraticForm` | `Mathlib.LinearAlgebra.QuadraticForm.Basic` |
+| Matrices, trace | `Matrix`, `Matrix.trace_mul_comm` | `Mathlib.LinearAlgebra.Matrix.Trace` |
+| Inner product spaces | `InnerProductSpace`, `inner_self_eq_norm_sq_to_K` | `Mathlib.Analysis.InnerProductSpace.Basic` |
+| Derivatives, `exp` | `deriv`, `Real.exp_add` | `Mathlib.Analysis.Calculus.Deriv.Basic`, `Mathlib.Analysis.SpecialFunctions.Exp` |
+| Integrals | `MeasureTheory.integral_add` (Bochner integral, `∫ a, f a ∂μ`) | `Mathlib.MeasureTheory.Integral.Bochner.Basic` |
+| ℚ, ℝ, ℂ as fields | `ring`, `field_simp`, `norm_num` work in all three | e.g. `Mathlib.Algebra.Field.Rat` |
+
+Module names move between Mathlib releases; a deprecated import still works but warns
+and names its replacement (for example `Mathlib.Data.Complex.Basic` →
+`Mathlib.Basic.Complex.Basic` at v4.36.0). Follow the hint.
+
+Mathlib's Clifford algebra has the same convention as Sage's (skill `sage`): `v² = Q(v)`,
+so the anticommutator is the polar form, `ι a * ι b + ι b * ι a = polar Q a b`
+(`CliffordAlgebra.ι_mul_ι_add_swap`), where `polar Q a b = Q(a+b) − Q(a) − Q(b) = 2 g(a,b)`
+for the symmetric bilinear form `g` with `Q(v) = g(v,v)`. Check that factor of 2 when
+translating a statement written in terms of `g`.
+
 ## Verification across systems
 
-For an algorithm also implemented elsewhere (for example a FriCAS normaliser mirrored in
-Lean), the proofs say the Lean version is right; they do not say it matches the other
-implementation. Compare them on the same inputs: `#eval` the Lean function in `run_lean`
-and the same inputs through `run_fricas` (skill `fricas`), or Maple and Sage, and report
-any difference.
+A Lean proof says the Lean statement is true; it does not say the statement matches what
+another system computes or what a paper claims. When the same object exists elsewhere,
+compare them on the same inputs and report any difference:
+
+- an algorithm implemented in a CAS (for example a FriCAS normaliser mirrored in Lean):
+  `#eval` the Lean function in `run_lean` and run the same inputs through `run_fricas`
+  (skill `fricas`), Maple or Sage;
+- an identity checked symbolically elsewhere (SymPy, Maple, Sage): state the Lean
+  version with the same conventions, prove it, and say in the note which checks share no
+  code;
+- a numerical code: `#eval` exact rational cases in Lean against the code's output.
 
 ## Care with the server
 
