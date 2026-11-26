@@ -1,7 +1,7 @@
 # claude-plugins
 
 Bill Page's Claude skills, kept under version control. One marketplace
-(`billpage-plugins`) with one plugin (`research`) holding nine skills.
+(`billpage-plugins`) with one plugin (`research`) holding ten skills.
 
 ```
 .claude-plugin/marketplace.json     the catalogue
@@ -22,6 +22,7 @@ tools/check_catalogue.py            checks this README and the manifests against
 | `maple` | Run Maple 2022 in the container on STRIX (local `run_maple` tool in desktop-app chats, or the runner scripts); show a run as a typeset worksheet page. |
 | `sage` | Run SageMath 10.10 in its container on STRIX (local `run_sage` tool in desktop-app chats, or the runner scripts, as for Maple); conventions of its exterior and Clifford algebras; record-keeping for a recorded run. |
 | `fricas` | Run FriCAS 1.4.0 (SBCL 2.6.10) in its container on STRIX (local `run_fricas` tool in desktop-app chats, or the runner scripts); release and dev builds; Spad compilation; error and output semantics; record-keeping with FriCAS's unit-test package. |
+| `lean` | Check Lean 4.36.0 proofs with Mathlib v4.36.0 in its container on STRIX (local `run_lean` and `lean_build` tools in desktop-app chats, or the runner scripts); repositories with a `lean/` project built from pushed branches; pins; `sorry` and `#print axioms` rules for recorded results. |
 
 ## Where things are
 
@@ -49,7 +50,7 @@ claude plugin validate .                                 # after every edit
 ## Updating the server copies on ASUS and STRIX
 
 ASUS and STRIX keep their own copies of some skills under `~/.claude/skills/<name>/`
-(currently `maple`, `sage` and `fricas`). After merging a change to one of those skills,
+(currently `maple`, `sage`, `fricas` and `lean`). After merging a change to one of those skills,
 run this on each machine, with `SKILL` set to the skill's name:
 
 ```bash
@@ -143,3 +144,13 @@ bundled scripts had fallen behind their originals in `billpage/wpmw`:
   ASUS and STRIX hold server copies under `~/.claude/skills/fricas/`; after merging a
   change to this skill, update them to match (see "Updating the server copies"; last
   done 2026-11-25 for `f57cc86`, sha256 `032b077f…`).
+- `lean` was written on 2026-11-26 (version 0.6.0) in the claude.ai project "Compute",
+  together with the `lean` container and the `run_lean`/`lean_build` tools
+  (`billpage/lean-docker`, PRs #1–#3). Its statements about the tools come from that
+  day's tests: the workspace tests with a stand-in `docker` (PR #3) and the acceptance
+  tests from a chat (statuses 0, 4, 1, 124 and 3; `lean_build` fetching
+  `fricas-symbolic` over ssh), plus a probe of the tactics it names (run
+  `20261126-151140-skill-probe`: `omega`, `linarith`, `positivity`, `field_simp`,
+  `grind`, `decide`, `exact?`; `native_decide` adds an axiom). As for `fricas`, ASUS and
+  STRIX should hold server copies under `~/.claude/skills/lean/` (see "Updating the
+  server copies").
