@@ -1,0 +1,23 @@
+name: catalogue
+
+# Runs tools/check_catalogue.py (README tables, skill folders and manifests
+# agree). The job `catalogue` is a required status check on main.
+on:
+  push:
+    branches: [main]
+  pull_request:
+    branches: [main]
+
+permissions:
+  contents: read
+
+jobs:
+  catalogue:
+    runs-on: ubuntu-latest
+    steps:
+      - uses: actions/checkout@v4
+      - uses: actions/setup-python@v5
+        with:
+          python-version: "3.x"
+      - name: Check README and manifests against the skill folders
+        run: python tools/check_catalogue.py
