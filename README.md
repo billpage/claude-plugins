@@ -175,3 +175,6 @@ bundled scripts had fallen behind their originals in `billpage/wpmw`:
   speaker thumbnails, compression): all 12 still states found with correct boundaries and
   labels, the video reported as unsettled (`scripts/selftest_slides.py` repeats this test).
   Not yet run on a real slide talk.
+  Version 0.7.1 (2026-12-12): setup notes in `SKILL.md` (where the script is; ffmpeg,
+  NumPy, OpenCV, matplotlib) and `scripts/selftest_slides.py`, which passes in about 30 s
+  and fails, as it should, on a copy of the script with `--removed 0.5`.
