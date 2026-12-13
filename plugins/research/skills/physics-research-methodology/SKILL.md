@@ -36,30 +36,42 @@ infrastructure" below.
    wrong over patching around it -- e.g. rejecting a clipped quantum
    potential in favour of a log-density reformulation that removes the
    singularity honestly.
-4. **Exact before numerical.** Wherever a claim can be checked
-   exactly -- an identity, a series coefficient, a limit, a sign --
-   check it with a computer algebra system, chosen for the job.
-   SymPy is convenient inside Python demos but is not a requirement;
-   Maxima, FriCAS (strong on symbolic integration), PARI/GP (exact
-   series and number theory) and FORM (very large expansions) all
-   install in the sandbox with `apt-get` and may suit a problem
-   better. Maple 2022, with packages such as DifferentialGeometry,
-   runs on Bill's server instead and is reached through the `maple`
-   skill; neither the sandbox nor CI can run it, so a Maple check is
-   a recorded run (the script in the repository, the Maple version and
-   date with the result), and its main value is as an independent
-   check of code that would otherwise only check itself. SageMath
-   runs on the same server (skill `sage`, tool `run_sage`), under the
-   same rules; its algebraic structures (exterior algebras over any
-   ring, Clifford algebras of quadratic forms, ideals, finite fields)
-   suit checks of algebraic identities in several ranks and rings,
-   and unlike Maple it is free, so a reader can rerun the check.
-   Build the check into the companion demo (calling out to the CAS if
-   it isn't Python) so it runs with every verification and prints the
-   residual (`= 0`) or the exact coefficients. Numerical
-   runs are for what cannot be done exactly: sampling, dynamics,
-   finite reach, discretisation. The note says which statements are
-   verified exactly, with which system, and which numerically.
+4. **Proved, then exact, then numerical.** Weigh a check by what it
+   establishes, and use each tool for what it does best.
+   - **Lean for what the notes rely on.** A statement that a note's
+     argument rests on and that follows from definitions -- an
+     algebraic identity, a lemma, a property of an algorithm -- is
+     proved in Lean 4 with Mathlib (skill `lean`), in the repository's
+     `lean/` project, and counts as a recorded result under that
+     skill's rules. State it as generally as it holds (any module,
+     any commutative ring) rather than in a chosen rank or basis, and
+     say in words what the Lean statement says and how it maps to the
+     claim in the paper or note: a true theorem can still be the wrong
+     reading.
+   - **Computer algebra for quick checks and exploration.** Before
+     spending effort on a proof, filter conjectures with a check that
+     can fail quickly, and use computer algebra for what Lean does
+     badly: computing examples, finding side conditions, solving for
+     unknown coefficients, large expansions, integrals. SymPy is
+     convenient inside Python demos but is not a requirement; Maxima,
+     FriCAS (strong on symbolic integration; skill `fricas`), PARI/GP
+     (exact series and number theory) and FORM (very large expansions)
+     may suit a problem better. Maple 2022, with packages such as
+     DifferentialGeometry, and SageMath (exterior and Clifford algebras
+     over any ring, ideals, finite fields) run on Bill's server (skills
+     `maple`, `sage`); a check from any of them that a note cites is a
+     recorded run (the script in the repository, the version and date
+     with the result). Build such checks into the companion demo so
+     they run with every verification and print the residual (`= 0`)
+     or the exact coefficients.
+   - **Numerics for what cannot be done exactly**: sampling, dynamics,
+     finite reach, discretisation.
+   - **Reasoning proposes; it does not verify.** A derivation by
+     Claude, or a review by another conversation, is a proposal until
+     one of the checks above confirms it; independent reviews are
+     worth having because each catches errors the other makes.
+   The note says which statements are proved in Lean, which are
+   checked exactly and with which system, and which numerically.
    Practical point: represent a generic potential by symbolic Taylor
    coefficients, $V(x+z) = \sum_k a_k z^k/k!$, rather than an
    undefined function; in SymPy (and likewise Maxima) the latter

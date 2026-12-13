@@ -13,7 +13,7 @@ tools/check_catalogue.py            checks this README and the manifests against
 
 | Skill | Purpose |
 |---|---|
-| `physics-research-methodology` | How the research is done: derive, verify against something exact, record. Tiers of repo infrastructure. |
+| `physics-research-methodology` | How the research is done: derive, verify (proved in Lean, then exact, then numerical), record. Tiers of repo infrastructure. |
 | `research-repo-scaffold` | Create a new research repository modelled on `billpage/wpmw`. |
 | `git-patch-bundle-workflow` | Delivering changes to a repository with a human gatekeeper. |
 | `github-md-to-pdf` | Typeset GitHub-flavoured markdown with LaTeX math as PDF. |
@@ -178,3 +178,9 @@ bundled scripts had fallen behind their originals in `billpage/wpmw`:
   Version 0.7.1 (2026-12-12): setup notes in `SKILL.md` (where the script is; ffmpeg,
   NumPy, OpenCV, matplotlib) and `scripts/selftest_slides.py`, which passes in about 30 s
   and fails, as it should, on a copy of the script with `--removed 0.5`.
+- `physics-research-methodology`, version 0.7.2 (2026-12-13; written 2026-12-03 as 0.6.2 in PR #22,
+  rebased): step 4 "Exact before numerical" became "Proved, then exact, then numerical",
+  after Bill's decision in the Oziewicz project on 2026-12-03: Lean with Mathlib for what the
+  notes rely on, computer algebra for quick checks and exploration, numerics for what cannot
+  be done exactly, and reasoning (Claude's or a reviewer's) as a proposal until one of these
+  confirms it.
