@@ -28,6 +28,20 @@ Fundamental Problems in Physics; WPMW project meetings), or a talk given with sl
 In both modes the transcript is then aligned: each cue is placed next to the page range or
 slide (and build step) on screen when it was spoken.
 
+**Setup.** Paths below are relative to this skill's base directory (`scripts/screen_doc.py`
+is `<skill dir>/scripts/screen_doc.py`). The script needs ffmpeg/ffprobe, NumPy, OpenCV and,
+for the figure, matplotlib. Check and install in one go:
+
+```bash
+which ffmpeg ffprobe; python3 -c "import numpy, cv2, matplotlib" 2>/dev/null || \
+  pip install --break-system-packages numpy opencv-python-headless matplotlib
+```
+
+**After changing the script,** run `python3 scripts/selftest_slides.py` (about a minute):
+it builds the synthetic slide recording described below, runs `probe` and `slides` on it
+and compares every state with the known answer. Scroll mode has no synthetic test; rerun it
+on a real recording and compare with an earlier `report.json`.
+
 Tests: scroll mode on the 9 December 2026 seminar (66 min, a 15-page arXiv paper): 256
 settled views, 237 of 248 shifts verified to within 6 px, 96.5 % of the document recovered,
 page breaks at a constant pitch to within 2.4 px; a 4-minute part with `--offset` gave the

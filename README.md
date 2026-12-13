@@ -36,6 +36,7 @@ Files that a skill bundles, so they are found without opening every skill:
 | `templates/worksheet.html` | `maple` | Page template for a Maple run shown as a typeset worksheet. |
 | `scripts/screen_doc.py` | `meeting-screen-review` | Shared-screen pipeline: contact sheet, sharing sessions, scroll tracking and stitching, slide states, transcript alignment, timeline figure. |
 | `references/review-template.md` | `meeting-screen-review` | Outline of a meeting review. |
+| `scripts/selftest_slides.py` | `meeting-screen-review` | Self-test of slides mode on a synthetic recording with known answers; run after changing `screen_doc.py`. |
 
 Run `python3 tools/check_catalogue.py` after adding, renaming or removing a skill
 or a bundled file. It fails if a skill folder is missing from the table above, or
@@ -172,4 +173,5 @@ bundled scripts had fallen behind their originals in `billpage/wpmw`:
   tested only on a synthetic recording with known answers (9 slides, a three-step build, an
   annotation, a moving pointer, a 2-second slide, a return, 25 s of embedded video,
   speaker thumbnails, compression): all 12 still states found with correct boundaries and
-  labels, the video reported as unsettled. Not yet run on a real slide talk.
+  labels, the video reported as unsettled (`scripts/selftest_slides.py` repeats this test).
+  Not yet run on a real slide talk.
