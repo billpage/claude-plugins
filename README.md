@@ -1,7 +1,7 @@
 # claude-plugins
 
 Bill Page's Claude skills, kept under version control. One marketplace
-(`billpage-plugins`) with one plugin (`research`) holding ten skills.
+(`billpage-plugins`) with one plugin (`research`) holding eleven skills.
 
 ```
 .claude-plugin/marketplace.json     the catalogue
@@ -23,6 +23,7 @@ tools/check_catalogue.py            checks this README and the manifests against
 | `sage` | Run SageMath 10.10 in its container on STRIX (local `run_sage` tool in desktop-app chats, or the runner scripts, as for Maple); conventions of its exterior and Clifford algebras; record-keeping for a recorded run. |
 | `fricas` | Run FriCAS 1.4.0 (SBCL 2.6.10) in its container on STRIX (local `run_fricas` tool in desktop-app chats, or the runner scripts); release and dev builds; Spad compilation; error and output semantics; record-keeping with FriCAS's unit-test package. |
 | `lean` | Check Lean 4.36.0 proofs with Mathlib v4.36.0 in its container on STRIX (local `run_lean` and `lean_build` tools in desktop-app chats, or the runner scripts); repositories with a `lean/` project built from pushed branches; pins; `sorry` and `#print axioms` rules for recorded results. |
+| `meeting-screen-review` | Review a recorded meeting from its video and transcript: recover the scrolled document or the slides on the shared screen, align them with who said what, check the math, write the review as markdown and PDF. |
 
 ## Where things are
 
@@ -33,6 +34,8 @@ Files that a skill bundles, so they are found without opening every skill:
 | `scripts/md_to_pdf.py` | `github-md-to-pdf` | Markdown with LaTeX to PDF. Copy of wpmw's `src/md_to_pdf.py`. |
 | `references/pronunciations-physics.json` | `pptx-voiceover` | Example pronunciation map for physics terms. |
 | `templates/worksheet.html` | `maple` | Page template for a Maple run shown as a typeset worksheet. |
+| `scripts/screen_doc.py` | `meeting-screen-review` | Shared-screen pipeline: contact sheet, sharing sessions, scroll tracking and stitching, slide states, transcript alignment, timeline figure. |
+| `references/review-template.md` | `meeting-screen-review` | Outline of a meeting review. |
 
 Run `python3 tools/check_catalogue.py` after adding, renaming or removing a skill
 or a bundled file. It fails if a skill folder is missing from the table above, or
@@ -159,3 +162,14 @@ bundled scripts had fallen behind their originals in `billpage/wpmw`:
   other projects (Clifford and exterior algebras, quadratic forms, matrices, inner
   products, derivatives, integrals), checked in run `20261126-151648-mathlib-areas`;
   cross-system verification generalised beyond FriCAS; the Clifford convention (`v² = Q(v)`, anticommutator = `polar Q` = 2g, as in Sage), checked in run `20261126-151720-clifford-polar`.
+- `meeting-screen-review` was written on 2026-12-12 (version 0.7.0) in the claude.ai project
+  "How to use Claude", from the review of the 9 December 2026 session of the Seminar on
+  Fundamental Problems in Physics (Zoom recording reduced to 5 fps, VTT transcript).
+  Scroll mode reproduces that review's numbers when rerun from the skill's script: one
+  sharing session 13:36–66:22, 256 settled views, 237 of 248 shifts verified at full
+  resolution to within 6 px, 96.5 % of a 15-page document, page pitch constant to 2.4 px;
+  a 4-minute part processed with `--offset` gave the same page assignments. Slides mode is
+  tested only on a synthetic recording with known answers (9 slides, a three-step build, an
+  annotation, a moving pointer, a 2-second slide, a return, 25 s of embedded video,
+  speaker thumbnails, compression): all 12 still states found with correct boundaries and
+  labels, the video reported as unsettled. Not yet run on a real slide talk.
