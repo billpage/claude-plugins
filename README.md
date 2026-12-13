@@ -9,6 +9,7 @@ plugins/research/
   .claude-plugin/plugin.json        plugin manifest
   skills/<name>/SKILL.md            one folder per skill (+ scripts/, references/, templates/)
 tools/check_catalogue.py            checks this README and the manifests against the skill folders
+.github/workflows/catalogue.yml     runs that check on every pull request and push to main
 ```
 
 | Skill | Purpose |
@@ -42,6 +43,8 @@ Run `python3 tools/check_catalogue.py` after adding, renaming or removing a skil
 or a bundled file. It fails if a skill folder is missing from the table above, or
 the table names one that does not exist, if a bundled file is missing from the
 file table, or if the two manifest descriptions differ.
+CI runs the same check (job `catalogue`), and `main` accepts a pull request only
+when it passes.
 
 ## Using it
 
@@ -68,8 +71,8 @@ rm -rf cp-skill
 
 The two checksums must be the same. Delete the `.bak` file once they are.
 
-The repository is private, so `curl` from `raw.githubusercontent.com` returns 404.
-The clone goes over ssh, which works on both machines. Wrapper scripts that are not
+The repository has been public since 13 December 2026, but the clone still goes over
+ssh, which works on both machines. Wrapper scripts that are not
 tracked here (such as `run_maple.sh`) are not touched.
 
 ## Rules
