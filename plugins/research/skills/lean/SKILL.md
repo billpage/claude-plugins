@@ -1,13 +1,13 @@
 ---
 name: lean
-description: Check Lean 4 proofs and build Lean projects with Mathlib in the Docker container on Bill's STRIX server (Lean 4.36.0, Mathlib v4.36.0). In claude.ai chats started from the Claude desktop app use the run_lean and lean_build tools; in Claude Code sessions use the runner scripts in ~/maple-connector. Use when the user mentions Lean, Mathlib, lake, .lean files or formal proofs, when a statement in a research repository should be machine-checked, or when a repository has a lean/ folder. Covers the pinned versions, how repositories are registered and built from pushed branches, reading results (sorry is not a proof), tactics that need Mathlib, and what counts as a recorded, checked theorem.
+description: Check Lean 4 proofs and build Lean projects with Mathlib in the Docker container on the user's server (Lean 4.36.0, Mathlib v4.36.0). In claude.ai chats started from the Claude desktop app use the run_lean and lean_build tools; in Claude Code sessions use the runner scripts in ~/maple-connector. Use when the user mentions Lean, Mathlib, lake, .lean files or formal proofs, when a statement in a research repository should be machine-checked, or when a repository has a lean/ folder. Covers the pinned versions, how repositories are registered and built from pushed branches, reading results (sorry is not a proof), tactics that need Mathlib, and what counts as a recorded, checked theorem.
 ---
 
 # Lean 4 and Mathlib
 
 Lean 4.36.0 with Mathlib tag `v4.36.0` (commit `fc4f59e5`) runs in its own Docker
-container `lean` on STRIX, next to the Maple, Sage and FriCAS containers, as the user
-`lean`. The container is shared by all of Bill's repositories: each keeps its Lean project
+container `lean` on the server, next to the Maple, Sage and FriCAS containers, as the user
+`lean`. The container is shared by all of the user's repositories: each keeps its Lean project
 in a `lean/` folder. The route is the one the `maple`, `sage` and `fricas` skills
 describe: in a chat, a local MCP server that the Claude desktop app starts reaches the
 container. Lean and Mathlib are free software (Apache 2.0), so anyone can rerun a check
@@ -15,28 +15,28 @@ with their own installation (`lake build` in the project).
 
 | Where you are | How to run Lean |
 |---|---|
-| claude.ai chat started from the Claude desktop app on STRIX or ASUS | the tools `run_lean(code, name, timeout, project)` and `lean_build(repo, ref, target, timeout)`, listed as `mcp__remote-devices__lean__run_lean` and `mcp__remote-devices__lean__lean_build` |
-| Claude Code session on STRIX | `LEAN_PROJECT=<project> ~/maple-connector/run_lean_container.sh DIR/STEM.lean [timeout]` and `~/maple-connector/lean_build.sh REPO [REF [TARGET [timeout]]]` |
-| Claude Code session on another LAN machine (e.g. ASUS) | the same with `run_lean_ssh.sh` and `lean_build_ssh.sh` (ssh to the STRIX host, `wspage@192.168.4.73` port 22 with key login) |
+| claude.ai chat started from the Claude desktop app on the server or the workstation | the tools `run_lean(code, name, timeout, project)` and `lean_build(repo, ref, target, timeout)`, listed as `mcp__remote-devices__lean__run_lean` and `mcp__remote-devices__lean__lean_build` |
+| Claude Code session on the server | `LEAN_PROJECT=<project> ~/maple-connector/run_lean_container.sh DIR/STEM.lean [timeout]` and `~/maple-connector/lean_build.sh REPO [REF [TARGET [timeout]]]` |
+| Claude Code session on another LAN machine (e.g. the workstation) | the same with `run_lean_ssh.sh` and `lean_build_ssh.sh` (ssh with key login to the server, as set in the runners) |
 
 The runners exit with the statuses below and write `STEM.out` (cleaned) and `STEM.log`
 (raw) beside the file. The chat tools are a local stdio MCP server,
 `~/maple-connector/lean_mcp.py`, that the desktop app starts from
 `~/.config/Claude/claude_desktop_config.json`, with `LEAN_RUNNER` and `LEAN_BUILDER` set
-to the container scripts on STRIX and to the ssh scripts on ASUS.
+to the container scripts on the server and to the ssh scripts on the workstation.
 
 The setup (Dockerfile, Makefile, `lean-init`, `lean-check`, the tools and their
 installer) is in `billpage/lean-docker`; the plan and test record are in the Compute
-project, `claude/strix-lean-container-plan.md`. The Lean files live on STRIX's NVMe disk
+project, `claude/strix-lean-container-plan.md`. The Lean files live on the server's NVMe disk
 under `/var/lib/lean` (`~/lean-home`, `~/lean-work`).
 
 **Tool not available?** Search for `run_lean` by name first (it may be deferred). If it is
-not there, tell Bill; do not claim a proof checks without running it. The likely causes
-are those in the `maple` skill: the chat was not started from the desktop app on STRIX or
-ASUS (web and phone chats never get the tool); the app is not running, or its
+not there, tell the user; do not claim a proof checks without running it. The likely causes
+are those in the `maple` skill: the chat was not started from the desktop app on the server or the
+workstation (web and phone chats never get the tool); the app is not running, or its
 configuration changed without a restart (`killall -9 claude-desktop`, then reopen); or the
 local server failed to start (`~/.config/Claude/logs/main.log`). A Claude Code session in
-the cloud cannot reach STRIX at all; there, Lean can be installed in the workspace instead
+the cloud cannot reach the server at all; there, Lean can be installed in the workspace instead
 (elan, then `lake +leanprover/lean4:v4.36.0 new <name> math` downloads the Mathlib cache:
 about 2.5 minutes and 11 GB of disk per session).
 
@@ -67,7 +67,7 @@ REPL state, so the file needs its own imports and definitions.
   your unpushed edits; to try a changed definition before pushing, put it in the file
   itself. Before the first build the status is 3, "has not been built yet".
 
-**Imports decide the time.** Measured on STRIX: `import Mathlib` takes about 17–28 s;
+**Imports decide the time.** Measured on the server: `import Mathlib` takes about 17–28 s;
 narrow imports (`Mathlib.Tactic.Ring`, `Mathlib.Tactic.FieldSimp`,
 `Mathlib.Algebra.Field.Rat`, …) take 5–8 s. Import what the file needs. If a lemma is not
 found, `import Mathlib` once to locate it (`#check`, `exact?`), then narrow the import.
@@ -76,7 +76,7 @@ found, `import Mathlib` once to locate it (`#check`, `exact?`), then narrow the 
 
 `lean_build(repo, ref="main", target="", timeout=1800)`:
 
-1. fetches `origin` on STRIX with Bill's credentials, checks out `ref` (a branch on
+1. fetches `origin` on the server with the user's credentials, checks out `ref` (a branch on
    GitHub or a commit SHA) **detached and forced**, and reports the commit;
 2. runs `lake exe cache get` if `lean/lean-toolchain` or `lean/lake-manifest.json` changed
    since the last build, or the packages are missing (the first build of a project
@@ -94,8 +94,8 @@ branch, `lean_build(repo, ref="claude/<topic>")`, read the messages, repeat. Use
 `run_lean(project=repo)` between builds to probe goals with the project's modules
 imported. Push before building: `lean_build` cannot see anything that is not on GitHub.
 
-**Registered repositories.** The tools never clone. Bill registers a repository once, on
-STRIX: `git clone git@github.com:billpage/<repo>.git /var/lib/lean/work/repos/<repo>`.
+**Registered repositories.** The tools never clone. The user registers a repository once, on
+the server: `git clone git@github.com:billpage/<repo>.git /var/lib/lean/work/repos/<repo>`.
 An unknown name gives status 3 with the list of registered ones. That clone belongs to
 the tool; nobody edits in it.
 
@@ -110,7 +110,7 @@ three files, all committed:
 - `lean/lake-manifest.json`: the exact commits of Mathlib and its dependencies
 
 **Never run `lake update`** in a project, and never edit these files except to move Lean
-and Mathlib to a new release together, on purpose, with Bill's agreement. A new release
+and Mathlib to a new release together, on purpose, with the user's agreement. A new release
 also needs the scratch project and the container's toolchain updated (see
 `billpage/lean-docker`).
 
@@ -178,10 +178,10 @@ Lean statement says and how it maps to the claim in the paper or note.
 
 ## Lean in a research repository
 
-The setup is not tied to one project: any of Bill's repositories can have a `lean/`
-project (fricas-symbolic was the first; the Oziewicz / algebra-of-observers work and
+The setup is not tied to one project: any of the user's repositories can have a `lean/`
+project (fricas-symbolic was the first; the `billpage/oziewicz` and algebra-of-observers work and
 others may follow). One Lean project per repository, in `lean/`, with the same pins;
-Bill registers the repository on STRIX when it first needs `lean_build`.
+The user registers the repository on the server when it first needs `lean_build`.
 
 What is worth formalising is what the repository's argument rests on: algebraic
 identities, lemmas a derivation uses, properties of an algorithm. Mathlib areas checked
@@ -225,8 +225,8 @@ compare them on the same inputs and report any difference:
 ## Care with the server
 
 A Lean file can run `IO` actions (`#eval`), including files and processes, with the rights
-of the container's `lean` user, which is Bill's user ID on `/var/lib/lean`. Read freely
+of the container's `lean` user, which has the user's own user ID on `/var/lib/lean`. Read freely
 for checks, as with the `#eval … readFile` lines above. Do not write, delete or run
 anything outside the run's own directory, and never modify the registered clones in
-`/var/lib/lean/work/repos` or the scratch project, unless Bill asks for that specific
+`/var/lib/lean/work/repos` or the scratch project, unless the user asks for that specific
 change.

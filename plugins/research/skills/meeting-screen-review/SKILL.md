@@ -7,8 +7,8 @@ description: Review a recorded meeting (Zoom or similar) from its video and tran
 
 Use this when the user has a meeting recording (MP4) and its transcript (VTT) and wants a
 summary or detailed review that covers both what was said and what was shown. Typical
-cases: a seminar where someone scrolls through a paper (Zbigniew Oziewicz Seminar on
-Fundamental Problems in Physics; WPMW project meetings), or a talk given with slides.
+cases: a seminar where someone scrolls through a paper (a weekly physics
+seminar; WPMW project meetings), or a talk given with slides.
 
 `scripts/screen_doc.py` has two modes for the shared screen:
 
@@ -213,7 +213,7 @@ Use `references/review-template.md`. Conventions:
 - **Leave out personal matters:** health, family, why someone was absent, and personal
   small talk. A one-line mention of non-personal context (e.g. a strike delaying the
   semester) is enough.
-- **Background:** in the Oziewicz project, relate the content to `billpage/oziewicz`
+- **Background:** in the `billpage/oziewicz` project, relate the content to that repository
   (clone it read-only) where it genuinely connects: supplements, glossary, bibliography.
   In WPMW, likewise `billpage/wpmw`. Cite file and section.
 - **Action items and next date** at the end, as a table.

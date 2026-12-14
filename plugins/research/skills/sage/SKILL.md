@@ -1,11 +1,11 @@
 ---
 name: sage
-description: Run SageMath 10.10 computations in its Docker container on Bill's STRIX server (exact algebra over any ring, exterior and Clifford algebras, polynomial ideals and Gröbner bases, finite fields, number theory, symbolic calculus). In claude.ai chats started from the Claude desktop app use the run_sage tool; in Claude Code sessions use the runner scripts in ~/maple-connector. Use when an identity is best checked with algebraic structures rather than SymPy expressions, for checks in several ranks or over several rings, for an independent check of a project's own code, or when the user mentions Sage or .sage files. Covers the CliffordAlgebra factor of 2 and the record-keeping rules for a recorded run.
+description: Run SageMath 10.10 computations in its Docker container on the user's server (exact algebra over any ring, exterior and Clifford algebras, polynomial ideals and Gröbner bases, finite fields, number theory, symbolic calculus). In claude.ai chats started from the Claude desktop app use the run_sage tool; in Claude Code sessions use the runner scripts in ~/maple-connector. Use when an identity is best checked with algebraic structures rather than SymPy expressions, for checks in several ranks or over several rings, for an independent check of a project's own code, or when the user mentions Sage or .sage files. Covers the CliffordAlgebra factor of 2 and the record-keeping rules for a recorded run.
 ---
 
 # Running SageMath
 
-SageMath 10.10 (Python 3.12) runs in its own Docker container on STRIX, next to the
+SageMath 10.10 (Python 3.12) runs in its own Docker container on the server, next to the
 Maple container, as the user `sage`. The route to it is the one the `maple` skill
 describes for Maple: in a chat, a local MCP server that the Claude desktop app starts
 reaches the container. Unlike Maple, Sage is free software with no licence tied to the
@@ -14,29 +14,29 @@ container, so anyone can rerun a Sage check with their own installation
 
 | Where you are | How to run Sage |
 |---|---|
-| claude.ai chat started from the Claude desktop app on STRIX or ASUS | the tool `run_sage(code, name, timeout)`, listed as `mcp__remote-devices__sage__run_sage` |
-| Claude Code session on STRIX | `~/maple-connector/run_sage_container.sh script.sage [timeout_seconds]` (runs `docker exec` locally) |
-| Claude Code session on another LAN machine (e.g. ASUS) | `~/maple-connector/run_sage_ssh.sh script.sage [timeout_seconds]` (ssh to the STRIX host, `wspage@192.168.4.73` port 22 with key login, which runs `run_sage_container.sh` there) |
+| claude.ai chat started from the Claude desktop app on the server or the workstation | the tool `run_sage(code, name, timeout)`, listed as `mcp__remote-devices__sage__run_sage` |
+| Claude Code session on the server | `~/maple-connector/run_sage_container.sh script.sage [timeout_seconds]` (runs `docker exec` locally) |
+| Claude Code session on another LAN machine (e.g. the workstation) | `~/maple-connector/run_sage_ssh.sh script.sage [timeout_seconds]` (ssh with key login to the server, as set in the runner, which runs `run_sage_container.sh` there) |
 
 The chat tool is a local stdio MCP server, `~/maple-connector/sage_mcp.py`, that the desktop
 app starts from `~/.config/Claude/claude_desktop_config.json`, with `SAGE_RUNNER` set to
-`run_sage_container.sh` on STRIX and to `run_sage_ssh.sh` on ASUS. Both runners write
+`run_sage_container.sh` on the server and to `run_sage_ssh.sh` on the workstation. Both runners write
 `script.out` beside the script and exit with 0 (ok), 1 (Sage raised an error), 124
-(timed out), 2 (usage) or 3 (container not running, or ssh to STRIX failed).
+(timed out), 2 (usage) or 3 (container not running, or ssh to the server failed).
 
-The calling machine is visible in the run: a call from ASUS runs in the container as
-`ASUS-<time>-<name>.sage.py`.
+The calling machine is visible in the run: a call from the workstation runs in the container as
+`<HOST>-<time>-<name>.sage.py`, where `<HOST>` is the calling machine's hostname.
 
 **Tool not available?** Search for `run_sage` by name first (it may be deferred). If it is
-not there, tell Bill; do not fall back to computing by hand, or to SymPy, without saying
+not there, tell the user; do not fall back to computing by hand, or to SymPy, without saying
 so. The likely causes are those listed in the `maple` skill: the chat was not started
-from the desktop app on STRIX or ASUS (chats from the web or the phone never get the
+from the desktop app on the server or the workstation (chats from the web or the phone never get the
 tool); the app is not running, or its configuration changed without a restart; or the
 local server failed to start (`~/.config/Claude/logs/main.log`).
 
 **Tool there but runs fail with exit code 3?** Either the `sage` container is not running on
-STRIX (`docker ps` there; restarting it is for Bill, with `docker start sage`), or, from
-ASUS, ssh to STRIX failed (the runner uses `-o BatchMode=yes`, so it needs key login and
+the server (`docker ps` there; restarting it is for the user, with `docker start sage`), or, from
+the workstation, ssh to the server failed (the runner uses `-o BatchMode=yes`, so it needs key login and
 never prompts). Never start a second container.
 
 ## What a run returns
@@ -44,7 +44,7 @@ never prompts). Never start a second container.
 - **status:** `ok` · `Sage raised an error` · `timed out after Ns` · `container not reachable` (exit code 3)
 - the path of the saved script on the calling machine,
   `~/sage-work/host-runs/<YYYYMMDD-HHMMSS>-<name>.sage`, with its `.out` beside it. A run
-  from ASUS also leaves a copy on STRIX, `~/sage-work/host-runs/ASUS-<time>-<name>.sage`
+  from the workstation also leaves a copy on the server, `~/sage-work/host-runs/<HOST>-<time>-<name>.sage`
 - everything the script printed. Only `print()` output comes back: a bare expression on a
   line is not echoed, as it would be at the Sage prompt.
 
@@ -161,5 +161,5 @@ print("FAILURES %s" % FAILS)
 
 A Sage run can execute shell commands and write files with the rights of the container's
 `sage` user. Keep files inside `/home/sage/work/runs`. Do not modify, delete or create
-files elsewhere, or run shell commands beyond reading, unless Bill asks for that specific
+files elsewhere, or run shell commands beyond reading, unless the user asks for that specific
 change.

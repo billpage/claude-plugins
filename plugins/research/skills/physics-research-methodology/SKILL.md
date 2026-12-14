@@ -1,11 +1,11 @@
 ---
 name: "physics-research-methodology"
-description: "How Bill Page approaches independent, single-investigator theoretical/computational physics research (trajectory-based and particle-based approaches to quantum foundations, and adjacent numerical-physics projects) across Claude Projects -- pairing rigorous derivation with numerical verification against exact solutions, a documentation record that substitutes for peer review, and repo/tooling conventions that scale up as a project matures. Use this whenever working in one of Bill's physics research projects, including: proposing or reviewing a derivation, debugging or extending a numerical implementation, running long numerical sweeps (Kaggle batch kernels), deciding how to document a new result, setting up or growing a project's GitHub repo conventions, or judging what a project's documentation or tooling is missing relative to Bill's more mature projects."
+description: "How the user approaches independent, single-investigator theoretical/computational physics research (trajectory-based and particle-based approaches to quantum foundations, and adjacent numerical-physics projects) across Claude Projects -- pairing rigorous derivation with numerical verification against exact solutions, a documentation record that substitutes for peer review, and repo/tooling conventions that scale up as a project matures. Use this whenever working in one of the user's physics research projects, including: proposing or reviewing a derivation, debugging or extending a numerical implementation, running long numerical sweeps (Kaggle batch kernels), deciding how to document a new result, setting up or growing a project's GitHub repo conventions, or judging what a project's documentation or tooling is missing relative to the user's more mature projects."
 ---
 
 # Physics Research Methodology
 
-Applies to Bill Page's independent theoretical/computational physics
+Applies to the user's independent theoretical/computational physics
 projects. There is no peer-reviewed venue or department checking this
 work as it happens; the habits below exist to stand in for that -- a
 versioned, dated record of what was claimed, what was verified, and
@@ -13,7 +13,7 @@ what's still open, checkable against what actually justified it rather
 than against memory. Whatever gets added to a project should serve
 that purpose, not just look rigorous.
 
-This skill was written by comparing several of Bill's projects at
+This skill was written by comparing several of the user's projects at
 different ages (wpmw, M5, and others still Claude-Project-only) rather
 than generalizing from one. The differences between them are treated
 as maturity, not inconsistency -- see "Growing a project's
@@ -25,7 +25,7 @@ infrastructure" below.
    claims first; implement second.
 2. **Verify against something exact.** Every non-trivial numerical
    result gets compared against an analytical solution or a known
-   limit. Recurring benchmark problems across Bill's projects include
+   limit. Recurring benchmark problems across the user's projects include
    colliding Gaussian wave packets, particle-in-a-box, double-slit
    configurations, and barrier transmission (Eckart, inverted-pair).
    Energy/norm conservation is an acceptable near-term target when
@@ -58,7 +58,7 @@ infrastructure" below.
      (exact series and number theory) and FORM (very large expansions)
      may suit a problem better. Maple 2022, with packages such as
      DifferentialGeometry, and SageMath (exterior and Clifford algebras
-     over any ring, ideals, finite fields) run on Bill's server (skills
+     over any ring, ideals, finite fields) run on the user's server (skills
      `maple`, `sage`); a check from any of them that a note cites is a
      recorded run (the script in the repository, the version and date
      with the result). Build such checks into the companion demo so
@@ -80,12 +80,12 @@ infrastructure" below.
 5. **Say explicitly what a new result inherits and what it retracts**
    from earlier work, rather than leaving a correction implicit.
 
-## Working with Bill
+## Working with the user
 
-- Push back on imprecise claims -- his own habit is to correct
-  imprecise framing when he catches it ("explores branches
+- Push back on imprecise claims -- the user's own habit is to correct
+  imprecise framing when it is caught ("explores branches
   automatically" became a more careful claim about what's actually
-  estimated), and he wants the same scrutiny applied to his framing,
+  estimated), and wants the same scrutiny applied to that framing,
   not just Claude's.
 - Prefer mathematical formalization over qualitative analogy when a
   claim can be formalized.
@@ -93,7 +93,7 @@ infrastructure" below.
   smoothing over them. A no-go lemma or a withdrawn conjecture is as
   valuable a note as a positive result, and gets documented the same
   way.
-- He decides ontological and design questions; Claude runs probes,
+- The user decides ontological and design questions; Claude runs probes,
   proposes results, drafts the note and demo, and prepares delivery
   (a patch, a file, a plain summary -- whatever the project's current
   stage calls for).
@@ -104,7 +104,7 @@ Not every project needs all of this from message one. Comparing a
 newer repo (M5) against an older one (wpmw) that started from the same
 place shows real, identifiable tiers rather than arbitrary variation --
 add each layer when the project is mature enough to want it, not
-before, and expect most of Bill's threads to currently sit below
+before, and expect most of the user's threads to currently sit below
 tier 1.
 
 ### Tier 0 -- exploratory, no repo yet
@@ -131,8 +131,8 @@ notebooks in the Claude Project; no fixed documentation structure.
 - Delivery workflow: see the `git-patch-bundle-workflow` skill (Mode A,
   patch bundle, or Mode B, branch and pull request when push access is
   attached). The essential shape, confirmed in wpmw and M5: Claude
-  always re-fetches before branching (never stacks on local state Bill
-  may already have merged past), Bill is the only one who changes the
+  always re-fetches before branching (never stacks on local state the user
+  may already have merged past), the user is the only one who changes the
   main branch, and in Mode A every patch is verified with `git am`
   against a second, fresh clone before it's handed over.
 - Drop version suffixes from filenames (`_v2`, `_v3`, `_second_half`)
@@ -147,7 +147,7 @@ notebooks in the Claude Project; no fixed documentation structure.
 Use for anything longer than about ten minutes in the sandbox, and for
 sweeps over seeds or parameters. The sandbox has few cores; a Kaggle
 CPU kernel had 4 (wpmw, October 2026), so a parallel sweep runs about
-twice as fast, costs Bill nothing within Kaggle's free quota, and keeps
+twice as fast, costs nothing within Kaggle's free quota, and keeps
 running without the session. Choose a GPU only when the code uses one
 (CuPy); pure NumPy gains nothing from it. Quick checks stay in the
 sandbox.
@@ -158,18 +158,18 @@ per run through `output_path`, prints progress as each run finishes,
 and prints a mean-plus-standard-error summary at the end. Calibrate one
 seed of the heaviest setting in the sandbox to estimate the run time.
 
-**Credentials.** Bill generates an API token (kaggle.com -> Settings ->
+**Credentials.** The user generates an API token (kaggle.com -> Settings ->
 API -> Generate New Token). The current `kaggle` client (2.x, `pip
 install kaggle`) accepts it on its own, as `~/.kaggle/access_token`
 (mode 600) or `KAGGLE_API_TOKEN`; the legacy username-plus-key
 `kaggle.json` also works but is not needed. Never echo the token, and
-remind Bill to revoke it when the work is done. `kaggle kernels list
+remind the user to revoke it when the work is done. `kaggle kernels list
 --mine` checks it.
 
 **One private script kernel per job**: a directory holding `run.py`
 and `kernel-metadata.json`. `run.py` clones the public repo, checks
 out a **pinned commit**, optionally applies an embedded patch for
-changes not yet on `main` (so a test can run before Bill applies
+changes not yet on `main` (so a test can run before the user applies
 anything), sets the project's output variable to `/kaggle/working`,
 runs the script and tees a log:
 

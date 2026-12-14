@@ -2,6 +2,10 @@
 
 Bill Page's Claude skills, kept under version control. One marketplace
 (`billpage-plugins`) with one plugin (`research`) holding eleven skills.
+The skills were written with Claude and reviewed by Bill Page (see
+[AI collaboration and authorship](#ai-collaboration-and-authorship)); code and
+skills are MIT-licensed, this README and `AI-USE.md` CC BY-SA 4.0 (see
+[License](#license)).
 
 ```
 .claude-plugin/marketplace.json     the catalogue
@@ -20,10 +24,10 @@ tools/check_catalogue.py            checks this README and the manifests against
 | `github-md-to-pdf` | Typeset GitHub-flavoured markdown with LaTeX math as PDF. |
 | `notebook-companion` | Executed Jupyter notebook that pairs with a tutorial and its code. |
 | `pptx-voiceover` | Narrate a slide deck from its speaker notes. |
-| `maple` | Run Maple 2022 in the container on STRIX (local `run_maple` tool in desktop-app chats, or the runner scripts); show a run as a typeset worksheet page. |
-| `sage` | Run SageMath 10.10 in its container on STRIX (local `run_sage` tool in desktop-app chats, or the runner scripts, as for Maple); conventions of its exterior and Clifford algebras; record-keeping for a recorded run. |
-| `fricas` | Run FriCAS 1.4.0 (SBCL 2.6.10) in its container on STRIX (local `run_fricas` tool in desktop-app chats, or the runner scripts); release and dev builds; Spad compilation; error and output semantics; record-keeping with FriCAS's unit-test package. |
-| `lean` | Check Lean 4.36.0 proofs with Mathlib v4.36.0 in its container on STRIX (local `run_lean` and `lean_build` tools in desktop-app chats, or the runner scripts); repositories with a `lean/` project built from pushed branches; pins; `sorry` and `#print axioms` rules for recorded results. |
+| `maple` | Run Maple 2022 in the container on the server (local `run_maple` tool in desktop-app chats, or the runner scripts); show a run as a typeset worksheet page. |
+| `sage` | Run SageMath 10.10 in its container on the server (local `run_sage` tool in desktop-app chats, or the runner scripts, as for Maple); conventions of its exterior and Clifford algebras; record-keeping for a recorded run. |
+| `fricas` | Run FriCAS 1.4.0 (SBCL 2.6.10) in its container on the server (local `run_fricas` tool in desktop-app chats, or the runner scripts); release and dev builds; Spad compilation; error and output semantics; record-keeping with FriCAS's unit-test package. |
+| `lean` | Check Lean 4.36.0 proofs with Mathlib v4.36.0 in its container on the server (local `run_lean` and `lean_build` tools in desktop-app chats, or the runner scripts); repositories with a `lean/` project built from pushed branches; pins; `sorry` and `#print axioms` rules for recorded results. |
 | `meeting-screen-review` | Review a recorded meeting from its video and transcript: recover the scrolled document or the slides on the shared screen, align them with who said what, check the math, write the review as markdown and PDF. |
 
 ## Where things are
@@ -32,7 +36,7 @@ Files that a skill bundles, so they are found without opening every skill:
 
 | File | In skill | What it is |
 |---|---|---|
-| `scripts/md_to_pdf.py` | `github-md-to-pdf` | Markdown with LaTeX to PDF. Copy of wpmw's `src/md_to_pdf.py`. |
+| `scripts/md_to_pdf.py` | `github-md-to-pdf` | Markdown with LaTeX to PDF. Copy of wpmw's `src/md_to_pdf.py` (AGPL there, MIT here; see `AI-USE.md`). |
 | `references/pronunciations-physics.json` | `pptx-voiceover` | Example pronunciation map for physics terms. |
 | `templates/worksheet.html` | `maple` | Page template for a Maple run shown as a typeset worksheet. |
 | `scripts/screen_doc.py` | `meeting-screen-review` | Shared-screen pipeline: contact sheet, sharing sessions, scroll tracking and stitching, slide states, transcript alignment, timeline figure. |
@@ -49,14 +53,14 @@ when it passes.
 ## Using it
 
 ```bash
-claude plugin marketplace add billpage/claude-plugins   # the repository is private
+claude plugin marketplace add billpage/claude-plugins
 claude plugin install research@billpage-plugins
 claude plugin validate .                                 # after every edit
 ```
 
-## Updating the server copies on ASUS and STRIX
+## Updating the server copies
 
-ASUS and STRIX keep their own copies of some skills under `~/.claude/skills/<name>/`
+The server and the workstation keep their own copies of some skills under `~/.claude/skills/<name>/`
 (currently `maple`, `sage`, `fricas` and `lean`). After merging a change to one of those skills,
 run this on each machine, with `SKILL` set to the skill's name:
 
@@ -77,13 +81,11 @@ tracked here (such as `run_maple.sh`) are not touched.
 
 ## Rules
 
-- `main` is **not** protected by GitHub settings: the repository is private,
-  and branch protection on private repositories needs a paid GitHub plan. The
-  rule is a convention. Claude never pushes to `main`; it pushes a
-  `claude/<topic>` branch, and Bill reviews and merges the pull request. Nothing
-  technical stops a direct push, so the guarantee is only as strong as that
-  instruction. If the plan changes, protect `main` ("Require a pull request
-  before merging") and edit this line.
+- `main` is protected by the repository ruleset "protect main": no deletion, no
+  force-push, changes only through a pull request, and the `catalogue` check must
+  pass. No approving review is required, because Bill is the only reviewer.
+  Claude pushes a `claude/<topic>` branch, and Bill reviews and merges the pull
+  request. Merged branches are deleted automatically.
 - Run `python3 tools/check_catalogue.py` and `claude plugin validate .` after every edit.
 - Bump `version` in `plugins/research/.claude-plugin/plugin.json` with each
   merged change. I have not verified whether Claude Code needs the bump to
@@ -91,6 +93,22 @@ tracked here (such as `run_maple.sh`) are not touched.
 - Skill text that restates something from another repository (for example the
   tools copied from `billpage/wpmw`) names its source commit, so drift can be
   found by diffing.
+
+## AI collaboration and authorship
+
+The skills and their scripts are drafted by Claude (Anthropic) and reviewed and
+merged by Bill Page, who decides what they say. Claude is credited as commit
+author, not as an author of the work. [`AI-USE.md`](AI-USE.md) gives the details,
+what a skill's claims rest on, and how this bears on copyright.
+
+## License
+
+- **Skills, scripts, manifests and tools** (everything under `plugins/`, `tools/`
+  and `.github/`): [MIT](LICENSE). A skill is a program for an agent, and its
+  `SKILL.md` and bundled files are reused together, so one permissive licence
+  covers the whole skill folder.
+- **Documents about the repository** (`README.md`, `AI-USE.md`): [Creative Commons
+  Attribution-ShareAlike 4.0 International](LICENSE-DOCS) (`CC-BY-SA-4.0`).
 
 ## Provenance and known drift
 
@@ -119,7 +137,7 @@ bundled scripts had fallen behind their originals in `billpage/wpmw`:
   wrapper script is not tracked here.
   Version 0.3.7 (2026-11-23): the claude.ai route is now a local stdio MCP server
   started by the desktop app (`~/maple-connector/maple_mcp.py --stdio`), not the
-  retired tunnel connector; the runners are `run_maple_container.sh` (STRIX) and
+  retired tunnel connector; the runners are `run_maple_container.sh` (the server) and
   `run_maple_ssh.sh` (other LAN machines) in `~/maple-connector`, also not tracked
   here. Scripts must not start with `restart;`.
 - `sage` was written on 2026-11-24 (version 0.4.0) from the SageMath cross-checks in
@@ -127,13 +145,13 @@ bundled scripts had fallen behind their originals in `billpage/wpmw`:
   probes of the `run_sage` tool: container user `sage`, working directory
   `/home/sage/work/runs` (persists between runs), saved copies in
   `~/sage-work/host-runs/` on the calling machine, a run stops at the first error.
-  The container runs on STRIX next to Maple's and is reached by the same kind of route
+  The container runs on the server next to Maple's and is reached by the same kind of route
   (B. Page). Version 0.4.1 (2026-11-24): the routes are recorded. The chat tool is a
   local stdio MCP server started by the desktop app (`~/maple-connector/sage_mcp.py`);
-  the runners for Claude Code sessions are `run_sage_container.sh` (STRIX, `docker
-  exec`) and `run_sage_ssh.sh` (other LAN machines, ssh to the STRIX host), both in
+  the runners for Claude Code sessions are `run_sage_container.sh` (the server, `docker
+  exec`) and `run_sage_ssh.sh` (other LAN machines, ssh to the server), both in
   `~/maple-connector` and not tracked here (copies are kept in the claude.ai project
-  "Compute"). As for `maple`, ASUS and STRIX hold server copies of the skill under
+  "Compute"). As for `maple`, the server and the workstation hold copies of the skill under
   `~/.claude/skills/sage/`; after merging a change to this skill, update them to match
   (see "Updating the server copies").
 - `fricas` was written on 2026-11-24 (version 0.5.0) in the claude.ai project "Compute",
@@ -142,13 +160,13 @@ bundled scripts had fallen behind their originals in `billpage/wpmw`:
   compiled from a git branch (fetch at a commit with `curl`, `)compile` in one run,
   `)lib` twice and test in a second run, because of a COSIG load-order problem in
   1.4.0's `)lib`), checked on `billpage/fricas-dev` commit `74b375b8` (runs
-  `ASUS-20261124-221331-addon-compile`, `ASUS-20261124-221344-addon-test`: 47 tests,
+  `<HOST>-20261124-221331-addon-compile`, `<HOST>-20261124-221344-addon-test`: 47 tests,
   0 unexpected failures); and the `fricas-dev` branch layout (`master` mirrors
   upstream, `dev` is Bill's experimental FriCAS, PRs from `claude/<topic>` into `dev`).
   Version 0.5.2 (2026-11-25, FriCAS project): `testsuite`/`testcase` clear macros as
   well as variables (found when a recorded run silently fell back to `Expression`;
-  run `ASUS-20261125-112833-sympair-recorded`).
-  ASUS and STRIX hold server copies under `~/.claude/skills/fricas/`; after merging a
+  run `<HOST>-20261125-112833-sympair-recorded`; `<HOST>` is the workstation's hostname).
+  The server and the workstation hold copies under `~/.claude/skills/fricas/`; after merging a
   change to this skill, update them to match (see "Updating the server copies"; last
   done 2026-11-25 for `f57cc86`, sha256 `032b077f…`).
 - `lean` was written on 2026-11-26 (version 0.6.0) in the claude.ai project "Compute",
@@ -158,8 +176,8 @@ bundled scripts had fallen behind their originals in `billpage/wpmw`:
   tests from a chat (statuses 0, 4, 1, 124 and 3; `lean_build` fetching
   `fricas-symbolic` over ssh), plus a probe of the tactics it names (run
   `20261126-151140-skill-probe`: `omega`, `linarith`, `positivity`, `field_simp`,
-  `grind`, `decide`, `exact?`; `native_decide` adds an axiom). As for `fricas`, ASUS and
-  STRIX should hold server copies under `~/.claude/skills/lean/` (see "Updating the
+  `grind`, `decide`, `exact?`; `native_decide` adds an axiom). As for `fricas`, the server
+  and the workstation should hold copies under `~/.claude/skills/lean/` (see "Updating the
   server copies").
   Version 0.6.1 (2026-11-26): made explicit that the container serves any repository
   with a `lean/` project, not only fricas-symbolic; a table of Mathlib areas for the
@@ -167,8 +185,8 @@ bundled scripts had fallen behind their originals in `billpage/wpmw`:
   products, derivatives, integrals), checked in run `20261126-151648-mathlib-areas`;
   cross-system verification generalised beyond FriCAS; the Clifford convention (`v² = Q(v)`, anticommutator = `polar Q` = 2g, as in Sage), checked in run `20261126-151720-clifford-polar`.
 - `meeting-screen-review` was written on 2026-12-12 (version 0.7.0) in the claude.ai project
-  "How to use Claude", from the review of the 9 December 2026 session of the Seminar on
-  Fundamental Problems in Physics (Zoom recording reduced to 5 fps, VTT transcript).
+  "How to use Claude", from the review of the 9 December 2026 session of a weekly physics seminar
+  (Zoom recording reduced to 5 fps, VTT transcript).
   Scroll mode reproduces that review's numbers when rerun from the skill's script: one
   sharing session 13:36–66:22, 256 settled views, 237 of 248 shifts verified at full
   resolution to within 6 px, 96.5 % of a 15-page document, page pitch constant to 2.4 px;
@@ -183,7 +201,16 @@ bundled scripts had fallen behind their originals in `billpage/wpmw`:
   and fails, as it should, on a copy of the script with `--removed 0.5`.
 - `physics-research-methodology`, version 0.7.2 (2026-12-13; written 2026-12-03 as 0.6.2 in PR #22,
   rebased): step 4 "Exact before numerical" became "Proved, then exact, then numerical",
-  after Bill's decision in the Oziewicz project on 2026-12-03: Lean with Mathlib for what the
+  after Bill's decision in the `billpage/oziewicz` project on 2026-12-03: Lean with Mathlib for what the
   notes rely on, computer algebra for quick checks and exploration, numerics for what cannot
   be done exactly, and reasoning (Claude's or a reviewer's) as a proposal until one of these
   confirms it.
+- Version 0.7.3 (2026-12-14), after the repository became public: `LICENSE` (MIT),
+  `LICENSE-DOCS` (CC BY-SA 4.0), `AI-USE.md`, and `license` and `repository` in
+  `plugin.json`. The skills now say "the user", "the server" and "the workstation"
+  instead of names, and leave hostnames, addresses and logins to the runner scripts;
+  `maple`'s host path for the container's working directory is replaced by how to
+  find it (`docker inspect maple`). Kept because the skills use them: repository
+  names, the citation of Oziewicz (1986) in `sage`, "the Oziewicz seminar" as a
+  trigger phrase in `meeting-screen-review`'s description, and the names of the
+  "Compute" project documents (`claude/strix-*-container-plan.md`).

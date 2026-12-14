@@ -1,0 +1,40 @@
+Creative Commons Attribution-ShareAlike 4.0 International (CC BY-SA 4.0)
+==========================================================================
+
+This license covers the documents about this repository: `README.md` and
+`AI-USE.md`. Everything else, including every skill folder under
+`plugins/` (each `SKILL.md` with its scripts, references and templates),
+the manifests, `tools/` and `.github/`, is licensed separately under the
+MIT License; see `LICENSE` in the repository root.
+
+    Copyright (C) 2026  Bill Page and contributors
+
+Some of this content was drafted with AI assistance under Bill Page's
+direction and review; see [`AI-USE.md`](AI-USE.md) for how that bears on
+authorship of this copyright.
+
+This work is licensed under the Creative Commons Attribution-ShareAlike
+4.0 International License (SPDX: CC-BY-SA-4.0). The full, legally
+operative license text is at:
+
+    https://creativecommons.org/licenses/by-sa/4.0/legalcode
+
+A human-readable summary (not a substitute for the license itself) is at:
+
+    https://creativecommons.org/licenses/by-sa/4.0/
+
+In short, under this license you are free to share and adapt this
+material for any purpose, including commercially, as long as you:
+
+  - **Attribution** — give appropriate credit to the original authors,
+    link back to this repository, indicate the license, and note any
+    changes you made.
+
+  - **ShareAlike** — if you remix, transform, or build on this material,
+    you must distribute your contributions under this same license
+    (CC BY-SA 4.0).
+
+No warranties are given. The license may not give you all of the
+permissions necessary for your intended use — for example, other rights
+such as publicity, privacy, or moral rights may limit how you use the
+material, independent of this license.
