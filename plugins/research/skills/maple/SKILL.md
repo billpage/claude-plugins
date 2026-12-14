@@ -1,23 +1,23 @@
 ---
 name: maple
-description: Run Maple 2022 computations on Bill's Linux Mint server (symbolic algebra, integrals, ODEs, series, simplification, checking derivations). In claude.ai chats use the local run_maple tool from the desktop app; in Claude Code sessions use the runner scripts in ~/maple-connector. Use whenever a calculation would benefit from a computer algebra system rather than being done by hand, or when the user mentions Maple or .mpl files. Also: show a run as a typeset worksheet page (input blocks with math output) when the user asks to see the script with its results in mathematical form.
+description: Run Maple 2022 computations on the user's Linux Mint server (symbolic algebra, integrals, ODEs, series, simplification, checking derivations). In claude.ai chats use the local run_maple tool from the desktop app; in Claude Code sessions use the runner scripts in ~/maple-connector. Use whenever a calculation would benefit from a computer algebra system rather than being done by hand, or when the user mentions Maple or .mpl files. Also: show a run as a typeset worksheet page (input blocks with math output) when the user asks to see the script with its results in mathematical form.
 ---
 
 # Running Maple
 
-Maple 2022 runs in a Docker container ("maple") on STRIX; the license is tied to that container's MAC, so only one copy runs at a time. There are two routes to it; use whichever is available.
+Maple 2022 runs in a Docker container ("maple") on the server; the license is tied to that container's MAC, so only one copy runs at a time. There are two routes to it; use whichever is available.
 
 | Where you are | How to run Maple |
 |---|---|
-| claude.ai chat started from the Claude desktop app on STRIX or ASUS | the **local Maple tool** `run_maple(code, name, timeout)`, listed as `mcp__remote-devices__maple__run_maple` |
-| Claude Code session on STRIX | `~/maple-connector/run_maple_container.sh script.mpl [timeout_seconds]` (runs `docker exec` locally) |
-| Claude Code session on another LAN machine (e.g. ASUS) | `~/maple-connector/run_maple_ssh.sh script.mpl [timeout_seconds]` (reaches the container by ssh on 192.168.4.73:2222) |
+| claude.ai chat started from the Claude desktop app on the server or the workstation | the **local Maple tool** `run_maple(code, name, timeout)`, listed as `mcp__remote-devices__maple__run_maple` |
+| Claude Code session on the server | `~/maple-connector/run_maple_container.sh script.mpl [timeout_seconds]` (runs `docker exec` locally) |
+| Claude Code session on another LAN machine (e.g. the workstation) | `~/maple-connector/run_maple_ssh.sh script.mpl [timeout_seconds]` (reaches the container by ssh on the server's port 2222) |
 
 The chat tool is a local stdio MCP server (`~/maple-connector/maple_mcp.py --stdio`) that the desktop app starts from `~/.config/Claude/claude_desktop_config.json`. There is no remote connector any more (the old Cloudflare-tunnel connector, `mcp__Maple__run_maple`, is retired).
 
-**Tool not available?** Search for `run_maple` by name first. If it is not there, tell Bill; do not fall back to computing by hand without saying so. Likely causes, in order: the chat was not started from the desktop app on STRIX or ASUS (chats from the web, phone, or another machine never get the tool); the app on that machine is not running, or its config was changed without a restart (closing the window does not quit it: `killall -9 claude-desktop`, then reopen); the server failed to start (`~/.config/Claude/logs/main.log`, look for `localMcpBridge`).
+**Tool not available?** Search for `run_maple` by name first. If it is not there, tell the user; do not fall back to computing by hand without saying so. Likely causes, in order: the chat was not started from the desktop app on the server or the workstation (chats from the web, phone, or another machine never get the tool); the app on that machine is not running, or its config was changed without a restart (closing the window does not quit it: `killall -9 claude-desktop`, then reopen); the server failed to start (`~/.config/Claude/logs/main.log`, look for `localMcpBridge`).
 
-**Tool there but runs fail with exit code 3?** The container is not running where the runner expects it: STRIX's runner needs it on STRIX (`docker start maple`), the ssh runner needs it reachable at 192.168.4.73:2222. Never start a second copy on another machine while one runs.
+**Tool there but runs fail with exit code 3?** The container is not running where the runner expects it: the server's runner needs it on the server (`docker start maple`), the ssh runner needs it reachable on the server's port 2222. Never start a second copy on another machine while one runs.
 
 ## What a run returns
 
@@ -38,7 +38,7 @@ Errors:
 2. Give each run a short descriptive `name` so the saved files are findable.
 3. Read the actual output; report results from it, never from what the script was expected to produce.
 4. To reuse a result later in the conversation, either paste its `lprint` form into the next script, or `save` it on the server and `read` it back:
-   `save F, G, "step1.m";` … `read "step1.m";`. Relative paths resolve in the **container's** working directory, `~/maple-work/runs` of the `maple` user (on the STRIX host: `~/cocalc/e33e8a2a-50cc-4c35-84e3-634c426d1351/maple-work/runs`), which persists between runs. That is not the directory holding the `.mpl`/`.out` copies on the calling machine. `save` does not create subdirectories.
+   `save F, G, "step1.m";` … `read "step1.m";`. Relative paths resolve in the **container's** working directory, `~/maple-work/runs` of the `maple` user (on the server, the folder bind-mounted there; `docker inspect maple` shows it), which persists between runs. That is not the directory holding the `.mpl`/`.out` copies on the calling machine. `save` does not create subdirectories.
 
 ## Writing scripts
 
@@ -83,4 +83,4 @@ The template typesets with MathJax 3 `tex-svg.js` from cdnjs, which needs no sty
 
 ## Care with the server
 
-Maple can run shell commands (`ssystem`, `system`) and write files, so a run has the same power as the container's `maple` user, whose home holds the Maple install and license. Keep work inside `~/maple-work/`. Do not modify, delete or create files elsewhere on the server, or run shell commands beyond reading, unless Bill asks for that specific change.
+Maple can run shell commands (`ssystem`, `system`) and write files, so a run has the same power as the container's `maple` user, whose home holds the Maple install and license. Keep work inside `~/maple-work/`. Do not modify, delete or create files elsewhere on the server, or run shell commands beyond reading, unless the user asks for that specific change.

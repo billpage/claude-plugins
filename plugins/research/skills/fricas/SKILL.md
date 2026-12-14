@@ -1,12 +1,12 @@
 ---
 name: fricas
-description: Run FriCAS 1.4.0 (on SBCL 2.6.10) in its Docker container on Bill's STRIX server: computer algebra with a strongly typed library (symbolic integration with the Risch algorithm, exact algebra over towers of domains, polynomials and Gröbner bases, series, linear algebra, number theory), compiling and testing Spad code, and native Lisp. In claude.ai chats started from the Claude desktop app use the run_fricas tool; in Claude Code sessions use the runner scripts in ~/maple-connector. Use when the user mentions FriCAS, Axiom, Spad or .input/.spad files, when a computation needs FriCAS's types or integrator, for an independent check of a Maple or Sage result, or for FriCAS development (release or dev build). Covers error and output semantics, Spad compilation, the release/dev variants and record-keeping with FriCAS's own unit-test package.
+description: Run FriCAS 1.4.0 (on SBCL 2.6.10) in its Docker container on the user's server: computer algebra with a strongly typed library (symbolic integration with the Risch algorithm, exact algebra over towers of domains, polynomials and Gröbner bases, series, linear algebra, number theory), compiling and testing Spad code, and native Lisp. In claude.ai chats started from the Claude desktop app use the run_fricas tool; in Claude Code sessions use the runner scripts in ~/maple-connector. Use when the user mentions FriCAS, Axiom, Spad or .input/.spad files, when a computation needs FriCAS's types or integrator, for an independent check of a Maple or Sage result, or for FriCAS development (release or dev build). Covers error and output semantics, Spad compilation, the release/dev variants and record-keeping with FriCAS's own unit-test package.
 ---
 
 # Running FriCAS
 
 FriCAS 1.4.0, built from the fricas/fricas git repository with GMP on SBCL 2.6.10 (built
-from source, 8 GiB heap), runs in its own Docker container `fricas` on STRIX, next to the
+from source, 8 GiB heap), runs in its own Docker container `fricas` on the server, next to the
 Maple and Sage containers, as the user `fricas`. The route to it is the one the `maple`
 and `sage` skills describe: in a chat, a local MCP server that the Claude desktop app
 starts reaches the container. FriCAS is free software (BSD), so anyone can rerun a check
@@ -14,35 +14,35 @@ with their own installation (`fricas -nosman < file.input`).
 
 | Where you are | How to run FriCAS |
 |---|---|
-| claude.ai chat started from the Claude desktop app on STRIX or ASUS | the tool `run_fricas(code, name, timeout, variant, output, spad)`, listed as `mcp__remote-devices__fricas__run_fricas` |
-| Claude Code session on STRIX | `~/maple-connector/run_fricas_container.sh DIR/STEM.input [timeout_seconds]` (runs `docker exec` locally) |
-| Claude Code session on another LAN machine (e.g. ASUS) | `~/maple-connector/run_fricas_ssh.sh DIR/STEM.input [timeout_seconds]` (ssh to the STRIX host, `wspage@192.168.4.73` port 22 with key login, which runs `run_fricas_container.sh` there) |
+| claude.ai chat started from the Claude desktop app on the server or the workstation | the tool `run_fricas(code, name, timeout, variant, output, spad)`, listed as `mcp__remote-devices__fricas__run_fricas` |
+| Claude Code session on the server | `~/maple-connector/run_fricas_container.sh DIR/STEM.input [timeout_seconds]` (runs `docker exec` locally) |
+| Claude Code session on another LAN machine (e.g. the workstation) | `~/maple-connector/run_fricas_ssh.sh DIR/STEM.input [timeout_seconds]` (ssh with key login to the server, as set in the runner, which runs `run_fricas_container.sh` there) |
 
 The runners take `FRICAS_VARIANT` (`release`, `dev` or a build name) and `FRICAS_OUTPUT`
 (`1d` or `2d`) from the environment, and send `DIR/STEM.spad` along if it exists. They
 write `STEM.out` (cleaned output) and `STEM.log` (raw output) beside the script and exit
 with 0 (ok), 1 (FriCAS reported an error), 124 (timed out), 2 (usage) or 3 (container not
-running, variant not built, or ssh to STRIX failed). The chat tool is a local stdio MCP
+running, variant not built, or ssh to the server failed). The chat tool is a local stdio MCP
 server, `~/maple-connector/fricas_mcp.py`, that the desktop app starts from
 `~/.config/Claude/claude_desktop_config.json`, with `FRICAS_RUNNER` set to
-`run_fricas_container.sh` on STRIX and to `run_fricas_ssh.sh` on ASUS.
+`run_fricas_container.sh` on the server and to `run_fricas_ssh.sh` on the workstation.
 
 The setup (Dockerfile, Makefile, runners, installer) and its test record are in the
 Compute project: `claude/strix-fricas-container-plan.md`, `claude/fricas-docker/`,
 `claude/fricas-tool/`.
 
 **Tool not available?** Search for `run_fricas` by name first (it may be deferred). If it
-is not there, tell Bill; do not fall back to computing by hand, or to SymPy, without
+is not there, tell the user; do not fall back to computing by hand, or to SymPy, without
 saying so. The likely causes are those in the `maple` skill: the chat was not started from
-the desktop app on STRIX or ASUS (web and phone chats never get the tool); the app is not
+the desktop app on the server or the workstation (web and phone chats never get the tool); the app is not
 running, or its configuration changed without a restart (`killall -9 claude-desktop`,
 then reopen); or the local server failed to start (`~/.config/Claude/logs/main.log`).
 
 **Status "container not reachable, or the requested variant is not built" (exit 3)?** The
 output says which: "variant 'dev' is not built" means there is no dev build of that name
 yet (see *Release and dev builds*); otherwise the `fricas` container is not running on
-STRIX (`docker ps` there; restarting it is for Bill, `docker start fricas` or `make run`
-in `~/fricas-docker`), or, from ASUS, ssh to STRIX failed. Never start a second container.
+the server (`docker ps` there; restarting it is for the user, `docker start fricas` or `make run`
+in `~/fricas-docker`), or, from the workstation, ssh to the server failed. Never start a second container.
 
 ## What a run returns
 
@@ -51,8 +51,8 @@ in `~/fricas-docker`), or, from ASUS, ssh to STRIX failed. Never start a second 
 - `variant` and `output` used, and the saved script on the calling machine,
   `~/fricas-work/host-runs/<YYYYMMDD-HHMMSS>-<name>/<same>.input` (with `.spad`, `.out`,
   `.log` beside it). In the container the run happens in
-  `/home/fricas/work/runs/<stem>/` (= `~/fricas-work/runs/` on STRIX); a call from ASUS
-  uses `ASUS-<stem>`.
+  `/home/fricas/work/runs/<stem>/` (= `~/fricas-work/runs/` on the server); a call from the workstation
+  uses `<HOST>-<stem>`, where `<HOST>` is its hostname.
 - the output. The script is run with `)read`, so **every input line is echoed** before its
   result; the banner and prompts are removed. Each result is followed by its type, as
   `   Type: Integer`.
@@ -61,7 +61,7 @@ in `~/fricas-docker`), or, from ASUS, ssh to STRIX failed. Never start a second 
 `Format1D`: `3*5*17*257*641*65537*6700417`, `sqrt(%pi)`, `2*x*%e^(x^2)*sin(x)+cos(x)*%e^(x^2)`,
 `[[1, 2], [3, 4]]` for a matrix, `nthRoot(x, 3)` for x^(1/3). This form is unambiguous and
 can be pasted back as input. `output="2d"` gives FriCAS's classic 2-D display with
-equation numbers, which is what Bill sees at a terminal.
+equation numbers, which is what the user sees at a terminal.
 
 **Errors stop the run.** The runner sets `)set breakmode quit`, so the first error of any
 kind ends the run with status "FriCAS reported an error": an unknown or inapplicable
@@ -147,9 +147,9 @@ needed for any change to it. One cycle is two runs:
    )compile lib.spad
    ```
 
-   The NRLIBs stay in `~/fricas-work/runs/<host>-<stem>/` on STRIX
-   (`/home/fricas/work/runs/<host>-<stem>/` in the container; `<host>` is `ASUS` or
-   `STRIX`). Note that directory. Use a separate run for testing, because the output a
+   The NRLIBs stay in `~/fricas-work/runs/<host>-<stem>/` on the server
+   (`/home/fricas/work/runs/<host>-<stem>/` in the container; `<host>` is the calling
+   machine's hostname). Note that directory. Use a separate run for testing, because the output a
    run returns is cut at about 100 KB and a large compile fills it. The status line at
    the top still says whether the compile succeeded.
 2. **Test run.** Load the compiled libraries and read a test file fetched the same way:
@@ -175,14 +175,14 @@ request or note. Add the file to the build (`src/algebra/Makefile.in`,
 `src/algebra/exposed.lsp`) only once its design settles.
 
 A fetch from GitHub works for public repositories. A private repository's files are not
-reachable this way; read Bill's dev clone instead (it is mounted in the container at
+reachable this way; read the user's dev clone instead (it is mounted in the container at
 `/home/fricas/dev`, so `git -C /home/fricas/dev/src/fricas show REV:PATH > lib.spad`
 works for anything already fetched there), and do not modify that clone.
 
 ## Release and dev builds
 
-`variant="release"` (default) is FriCAS 1.4.0 as installed in the image. Bill's
-development clone is `~/fricas-dev/src/fricas` on STRIX (origin
+`variant="release"` (default) is FriCAS 1.4.0 as installed in the image. The user's
+development clone is `~/fricas-dev/src/fricas` on the server (origin
 `git@github.com:billpage/fricas-dev.git`, upstream fricas/fricas); builds of it are made
 inside the container and installed under `~/fricas-dev/install/<name>`:
 
@@ -201,14 +201,14 @@ chat's own clone, never in the container: one `claude/<topic>` branch per change
 to `fricas-dev`. `fricas-dev-build` builds whichever branch is checked out in
 `~/fricas-dev/src/fricas`.
 
-Branches of `fricas-dev`: `master` is an untouched mirror of fricas/fricas; `dev` is Bill's
+Branches of `fricas-dev`: `master` is an untouched mirror of fricas/fricas; `dev` is the user's
 experimental FriCAS (revived old work and new development from other projects). Claude
-opens pull requests from `claude/<topic>` into `dev`, and Bill reviews and merges them.
-Bill's own development build is that branch built with `fricas-dev-build devel
+opens pull requests from `claude/<topic>` into `dev`, and the user reviews and merges them.
+The user's own development build is that branch built with `fricas-dev-build devel
 --activate`, so `variant="dev"` runs it. Do not name a build `dev`, because `dev` is the
 variant alias for `install/current`. A contribution to fricas/fricas starts from a fresh
-branch off upstream `master`, not from `dev`, and Bill opens that pull request. Run
-`fricas-dev-build` only when Bill asks for a build or the task needs one; a full build
+branch off upstream `master`, not from `dev`, and the user opens that pull request. Run
+`fricas-dev-build` only when the user asks for a build or the task needs one; a full build
 takes minutes and replaces `install/<name>`.
 
 ## Record-keeping
@@ -257,7 +257,7 @@ A FriCAS check that supports a statement in a repository is a **recorded run**:
 ## Care with the server
 
 A FriCAS run can execute shell commands (`)system`) and Lisp with the rights of the
-container's `fricas` user, which is Bill's user ID on the mounted folders
+container's `fricas` user, which has the user's own user ID on the mounted folders
 `~/fricas-work` and `~/fricas-dev`. Keep files inside the run's directory. Do not modify,
-delete or create files elsewhere, touch `~/fricas-dev/src` (Bill's git clone), or run
-shell commands beyond reading, unless Bill asks for that specific change.
+delete or create files elsewhere, touch `~/fricas-dev/src` (the user's git clone), or run
+shell commands beyond reading, unless the user asks for that specific change.
