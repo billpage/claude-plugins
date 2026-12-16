@@ -55,8 +55,10 @@ infrastructure" below.
      unknown coefficients, large expansions, integrals. SymPy is
      convenient inside Python demos but is not a requirement; Maxima,
      FriCAS (strong on symbolic integration; skill `fricas`), PARI/GP
-     (exact series and number theory) and FORM (very large expansions)
-     may suit a problem better. Maple 2022, with packages such as
+     (exact series and number theory), REDUCE (gamma-matrix traces,
+     exterior calculus, noncommuting operators; skill `reduce`, which
+     installs it in any chat) and FORM (very large expansions) may suit
+     a problem better. Maple 2022, with packages such as
      DifferentialGeometry, and SageMath (exterior and Clifford algebras
      over any ring, ideals, finite fields) run on the user's server (skills
      `maple`, `sage`); a check from any of them that a note cites is a

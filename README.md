@@ -1,7 +1,7 @@
 # claude-plugins
 
 Bill Page's Claude skills, kept under version control. One marketplace
-(`billpage-plugins`) with one plugin (`research`) holding eleven skills.
+(`billpage-plugins`) with one plugin (`research`) holding twelve skills.
 The skills were written with Claude and reviewed by Bill Page (see
 [AI collaboration and authorship](#ai-collaboration-and-authorship)); code and
 skills are MIT-licensed, this README and `AI-USE.md` CC BY-SA 4.0 (see
@@ -27,6 +27,7 @@ tools/check_catalogue.py            checks this README and the manifests against
 | `maple` | Run Maple 2022 in the container on the server (local `run_maple` tool in desktop-app chats, or the runner scripts); show a run as a typeset worksheet page. |
 | `sage` | Run SageMath 10.10 in its container on the server (local `run_sage` tool in desktop-app chats, or the runner scripts, as for Maple); conventions of its exterior and Clifford algebras; record-keeping for a recorded run. |
 | `fricas` | Run FriCAS 1.4.0 (SBCL 2.6.10) in its container on the server (local `run_fricas` tool in desktop-app chats, or the runner scripts); release and dev builds; Spad compilation; error and output semantics; record-keeping with FriCAS's unit-test package. |
+| `reduce` | Install and run REDUCE (2026-03-08 snapshot) in the current workspace with the bundled runner, no container; errors that REDUCE hides made visible; EXCALC, gamma-matrix and noncommuting-operator notes; record-keeping. |
 | `lean` | Check Lean 4.36.0 proofs with Mathlib v4.36.0 in its container on the server (local `run_lean` and `lean_build` tools in desktop-app chats, or the runner scripts); repositories with a `lean/` project built from pushed branches; pins; `sorry` and `#print axioms` rules for recorded results. |
 | `meeting-screen-review` | Review a recorded meeting from its video and transcript: recover the scrolled document or the slides on the shared screen, align them with who said what, check the math, write the review as markdown and PDF. |
 
@@ -39,6 +40,7 @@ Files that a skill bundles, so they are found without opening every skill:
 | `scripts/md_to_pdf.py` | `github-md-to-pdf` | Markdown with LaTeX to PDF. Copy of wpmw's `src/md_to_pdf.py` (AGPL there, MIT here; see `AI-USE.md`). |
 | `references/pronunciations-physics.json` | `pptx-voiceover` | Example pronunciation map for physics terms. |
 | `templates/worksheet.html` | `maple` | Page template for a Maple run shown as a typeset worksheet. |
+| `scripts/run_reduce.py` | `reduce` | Installs the official REDUCE build (checked by SHA-256) and runs a script with a meaningful exit status; `--selftest` after changing it. |
 | `scripts/screen_doc.py` | `meeting-screen-review` | Shared-screen pipeline: contact sheet, sharing sessions, scroll tracking and stitching, slide states, transcript alignment, timeline figure. |
 | `references/review-template.md` | `meeting-screen-review` | Outline of a meeting review. |
 | `scripts/selftest_slides.py` | `meeting-screen-review` | Self-test of slides mode on a synthetic recording with known answers; run after changing `screen_doc.py`. |
@@ -214,3 +216,16 @@ bundled scripts had fallen behind their originals in `billpage/wpmw`:
   names, the citation of Oziewicz (1986) in `sage`, "the Oziewicz seminar" as a
   trigger phrase in `meeting-screen-review`'s description, and the names of the
   "Compute" project documents (`claude/strix-*-container-plan.md`).
+- `reduce` was written on 2026-12-16 (version 0.8.0) in the claude.ai project "Compute".
+  Unlike the other computer algebra skills it describes no container: REDUCE installs in
+  a few seconds in a chat's workspace, and a container on the server is on hold (plan in that
+  project's `claude/strix-reduce-container-plan.md`). Every statement about REDUCE's
+  behaviour, and each code example, was run that day with the PSL build of snapshot
+  2026-03-08, revision 7335, on Ubuntu 24.04 (x86_64). `run_reduce.py --selftest` passes
+  for both builds (24 checks: known answers, error cases, a timeout, and the tests of excalc,
+  cali, physop, odesolve, eds and atensor against their reference logs). The int, linalg
+  and specfn tests also match, but only against the logs in the Debian package, because
+  the logs in the freestanding build were made at another line width. Not tested: the
+  aarch64 build (checksum recorded only) and a CI run. The package list is from the
+  manual's table of contents; apart from the packages named above, groebner, defint and
+  rlfi were used in a small example, and the others were only loaded.
