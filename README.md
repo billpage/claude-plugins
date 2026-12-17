@@ -26,7 +26,7 @@ tools/check_catalogue.py            checks this README and the manifests against
 | `pptx-voiceover` | Narrate a slide deck from its speaker notes. |
 | `maple` | Run Maple 2022 in the container on the server (local `run_maple` tool in desktop-app chats, or the runner scripts); show a run as a typeset worksheet page. |
 | `sage` | Run SageMath 10.10 in its container on the server (local `run_sage` tool in desktop-app chats, or the runner scripts, as for Maple); conventions of its exterior and Clifford algebras; record-keeping for a recorded run. |
-| `fricas` | Run FriCAS 1.4.0 (SBCL 2.6.10) in its container on the server (local `run_fricas` tool in desktop-app chats, or the runner scripts); release and dev builds; Spad compilation; error and output semantics; record-keeping with FriCAS's unit-test package. |
+| `fricas` | Run FriCAS 1.4.0 (SBCL 2.6.10) in its container on the server (local `run_fricas` tool in desktop-app chats, or the runner scripts); release and dev builds; Spad and Aldor compilation; error and output semantics; record-keeping with FriCAS's unit-test package. |
 | `reduce` | Install and run REDUCE (2026-03-08 snapshot) in the current workspace with the bundled runner, no container; errors that REDUCE hides made visible; EXCALC, gamma-matrix and noncommuting-operator notes; record-keeping. |
 | `lean` | Check Lean 4.36.0 proofs with Mathlib v4.36.0 in its container on the server (local `run_lean` and `lean_build` tools in desktop-app chats, or the runner scripts); repositories with a `lean/` project built from pushed branches; pins; `sorry` and `#print axioms` rules for recorded results. |
 | `meeting-screen-review` | Review a recorded meeting from its video and transcript: recover the scrolled document or the slides on the shared screen, align them with who said what, check the math, write the review as markdown and PDF. |
@@ -170,7 +170,17 @@ bundled scripts had fallen behind their originals in `billpage/wpmw`:
   run `<HOST>-20261125-112833-sympair-recorded`; `<HOST>` is the workstation's hostname).
   The server and the workstation hold copies under `~/.claude/skills/fricas/`; after merging a
   change to this skill, update them to match (see "Updating the server copies"; last
-  done 2026-11-25 for `f57cc86`, sha256 `032b077f…`).
+  recorded 2026-11-25 for `f57cc86`, sha256 `032b077f…`).
+  Version 0.8.1 (2026-12-16, "Compute" project): a section on Aldor, after the compiler and
+  FriCAS's Aldor interface were added to the container (`billpage/fricas-docker` PR #3). Its
+  examples and notes were run that day with FriCAS 1.4.0 and Aldor `7814859a`: on the server
+  in runs `20261216-202216-dual-aldor` (a domain used from Spad), `-202218-aldor-bad`
+  (compile error stops the run), `-202234-aldor-dev-variant` (dev build without Aldor),
+  `-202235-aldor-noret` (missing return type), `-202252-aldor-unqualified` (`)show` on an
+  Aldor package) and `-202441-skill-aldor-section` (the section's example, and `sq 3` not
+  found); the rest (a Spad package's
+  operations found unqualified, Spad code not visible to Aldor, when `import from` is
+  needed) in the same versions in Claude's workspace.
 - `lean` was written on 2026-11-26 (version 0.6.0) in the claude.ai project "Compute",
   together with the `lean` container and the `run_lean`/`lean_build` tools
   (`billpage/lean-docker`, PRs #1–#3). Its statements about the tools come from that
