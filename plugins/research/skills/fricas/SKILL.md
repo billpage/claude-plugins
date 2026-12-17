@@ -1,12 +1,12 @@
 ---
 name: fricas
-description: Run FriCAS 1.4.0 (on SBCL 2.6.10) in its Docker container on the user's server: computer algebra with a strongly typed library (symbolic integration with the Risch algorithm, exact algebra over towers of domains, polynomials and Gröbner bases, series, linear algebra, number theory), compiling and testing Spad code, and native Lisp. In claude.ai chats started from the Claude desktop app use the run_fricas tool; in Claude Code sessions use the runner scripts in ~/maple-connector. Use when the user mentions FriCAS, Axiom, Spad or .input/.spad files, when a computation needs FriCAS's types or integrator, for an independent check of a Maple or Sage result, or for FriCAS development (release or dev build). Covers error and output semantics, Spad compilation, the release/dev variants and record-keeping with FriCAS's own unit-test package.
+description: Run FriCAS 1.4.0 (on SBCL 2.6.10) in its Docker container on the user's server: computer algebra with a strongly typed library (symbolic integration with the Risch algorithm, exact algebra over towers of domains, polynomials and Gröbner bases, series, linear algebra, number theory), compiling and testing Spad and Aldor code, and native Lisp. In claude.ai chats started from the Claude desktop app use the run_fricas tool; in Claude Code sessions use the runner scripts in ~/maple-connector. Use when the user mentions FriCAS, Axiom, Spad, Aldor or .input/.spad/.as files, when a computation needs FriCAS's types or integrator, for an independent check of a Maple or Sage result, or for FriCAS development (release or dev build). Covers error and output semantics, Spad and Aldor compilation, the release/dev variants and record-keeping with FriCAS's own unit-test package.
 ---
 
 # Running FriCAS
 
 FriCAS 1.4.0, built from the fricas/fricas git repository with GMP on SBCL 2.6.10 (built
-from source, 8 GiB heap), runs in its own Docker container `fricas` on the server, next to the
+from source, 8 GiB heap) and with the Aldor compiler and interface, runs in its own Docker container `fricas` on the server, next to the
 Maple and Sage containers, as the user `fricas`. The route to it is the one the `maple`
 and `sage` skills describe: in a chat, a local MCP server that the Claude desktop app
 starts reaches the container. FriCAS is free software (BSD), so anyone can rerun a check
@@ -14,12 +14,13 @@ with their own installation (`fricas -nosman < file.input`).
 
 | Where you are | How to run FriCAS |
 |---|---|
-| claude.ai chat started from the Claude desktop app on the server or the workstation | the tool `run_fricas(code, name, timeout, variant, output, spad)`, listed as `mcp__remote-devices__fricas__run_fricas` |
+| claude.ai chat started from the Claude desktop app on the server or the workstation | the tool `run_fricas(code, name, timeout, variant, output, spad, aldor)`, listed as `mcp__remote-devices__fricas__run_fricas` |
 | Claude Code session on the server | `~/maple-connector/run_fricas_container.sh DIR/STEM.input [timeout_seconds]` (runs `docker exec` locally) |
 | Claude Code session on another LAN machine (e.g. the workstation) | `~/maple-connector/run_fricas_ssh.sh DIR/STEM.input [timeout_seconds]` (ssh with key login to the server, as set in the runner, which runs `run_fricas_container.sh` there) |
 
 The runners take `FRICAS_VARIANT` (`release`, `dev` or a build name) and `FRICAS_OUTPUT`
-(`1d` or `2d`) from the environment, and send `DIR/STEM.spad` along if it exists. They
+(`1d` or `2d`) from the environment, and send `DIR/STEM.as` (Aldor) and
+`DIR/STEM.spad` along if they exist. They
 write `STEM.out` (cleaned output) and `STEM.log` (raw output) beside the script and exit
 with 0 (ok), 1 (FriCAS reported an error), 124 (timed out), 2 (usage) or 3 (container not
 running, variant not built, or ssh to the server failed). The chat tool is a local stdio MCP
@@ -27,9 +28,9 @@ server, `~/maple-connector/fricas_mcp.py`, that the desktop app starts from
 `~/.config/Claude/claude_desktop_config.json`, with `FRICAS_RUNNER` set to
 `run_fricas_container.sh` on the server and to `run_fricas_ssh.sh` on the workstation.
 
-The setup (Dockerfile, Makefile, runners, installer) and its test record are in the
-Compute project: `claude/strix-fricas-container-plan.md`, `claude/fricas-docker/`,
-`claude/fricas-tool/`.
+The setup (Dockerfile, Makefile, runners, installer) is in the repository
+`billpage/fricas-docker`; its test record is in the Compute project,
+`claude/strix-fricas-container-plan.md`.
 
 **Tool not available?** Search for `run_fricas` by name first (it may be deferred). If it
 is not there, tell the user; do not fall back to computing by hand, or to SymPy, without
@@ -49,8 +50,8 @@ in `~/fricas-docker`), or, from the workstation, ssh to the server failed. Never
 - **status:** `ok` · `FriCAS reported an error (run stopped there)` · `timed out after Ns` ·
   exit code 3 as above
 - `variant` and `output` used, and the saved script on the calling machine,
-  `~/fricas-work/host-runs/<YYYYMMDD-HHMMSS>-<name>/<same>.input` (with `.spad`, `.out`,
-  `.log` beside it). In the container the run happens in
+  `~/fricas-work/host-runs/<YYYYMMDD-HHMMSS>-<name>/<same>.input` (with `.as`, `.spad`,
+  `.out`, `.log` beside it). In the container the run happens in
   `/home/fricas/work/runs/<stem>/` (= `~/fricas-work/runs/` on the server); a call from the workstation
   uses `<HOST>-<stem>`, where `<HOST>` is its hostname.
 - the output. The script is run with `)read`, so **every input line is echoed** before its
@@ -67,7 +68,7 @@ equation numbers, which is what the user sees at a terminal.
 kind ends the run with status "FriCAS reported an error": an unknown or inapplicable
 operation ("Cannot find a definition or applicable library operation…"), a library error
 (">> Error detected within library code"), a parse error, a Lisp error
-(">> System error"), a Spad compile error, a missing file, or control-stack exhaustion
+(">> System error"), a Spad or Aldor compile error, a missing file, or control-stack exhaustion
 from runaway recursion. The message at the end of the output is the error to fix; lines
 after it were not run. (Maple carries on after an error; Sage stops, like FriCAS here.)
 
@@ -131,6 +132,68 @@ then call it as `sq(12)$GoodPk`. Notes:
 - New code in a new file needs no dev build. Changing existing library, interpreter,
   Boot or Lisp code does: see "Release and dev builds".
 
+## Aldor code
+
+Pass Aldor source as `aldor`: it is saved as `<stem>.as` and compiled with `)compile`
+before `spad` and the script. The first line must be `#include "fricas"`, which gives
+access to the FriCAS library. A package, a domain and a top-level function:
+
+```
+#include "fricas"
+
+SqPk: with { sq: Integer -> Integer } == add {
+    import from Integer;
+    sq(n: Integer): Integer == n*n;
+}
+
+Box(R: Ring): SetCategory with { mkbox: R -> %; unbox: % -> R } == add {
+    Rep == R;
+    import from Rep;
+    mkbox(r: R): % == per r;
+    unbox(b: %): R == rep b;
+    (a: %) = (b: %): Boolean == rep(a) = rep(b);
+    coerce(b: %): OutputForm == rep(b)::OutputForm;
+}
+
+next(n: Integer): Integer == { import from Integer; n + 1 }
+```
+
+```
+sq(sq(3)$SqPk)$SqPk           -- 81; plain sq(3) is not found, see below
+b : Box Integer := mkbox 7
+unbox b                       -- 7
+next 3                        -- 4
+```
+
+Notes (FriCAS 1.4.0, Aldor `7814859a`):
+- **Name the package for every operation from an Aldor package: `sq(3)$SqPk`,** inner
+  calls too. The interpreter finds such an operation neither by name nor with
+  `)what op`, although the compile says the package is "explicitly exposed" (a Spad
+  package is found). Operations of an Aldor domain are found when the domain is already
+  known from an argument or a declared type; otherwise write `mkbox(7)$Box(Integer)`.
+  Top-level functions need no qualification. If the library has an operation of the same
+  name, an unqualified call silently uses that one, so check the `Type:`.
+- `)show` on an Aldor package stops the run with "key not in table".
+- `import from T` makes the operations of `T` visible. The types in a function's own
+  signature are imported automatically; `Rep`, and types used only in the body (say
+  `List Integer`), are not ("There are no suitable meanings for the operator …"). Every
+  function needs its return type.
+- Constructor names need no `)abbrev`.
+- **Order:** Spad code can use an Aldor domain compiled before it (so `aldor` and `spad`
+  work together), but Aldor code cannot use Spad code compiled in the same session, only
+  the library built into FriCAS ("No meaning for identifier").
+- A failed Aldor compile stops a run like any error. That is the runner's doing: in a
+  bare FriCAS session the message is printed and the script carries on.
+- A dev build has Aldor only if it was made with `--aldor`; otherwise the compile fails
+  with "Could not open file `fricas'". An existing build must be remade with `--clean`:
+  `fricas-dev-build <name> --aldor --clean` (a full rebuild, only on request).
+- The compiler also works alone, with its own library, where `Integer` is Aldor's and not
+  FriCAS's: `aldor -grun -laldor file.as` in the container. Such a file starts with
+  `#include "aldor"`, and with `#include "aldorio"` for output.
+- The Aldor and FriCAS versions are pinned and tested together in
+  `billpage/fricas-docker` (`ALDOR_REF`, `FRICAS_REF`). After changing either, rebuild the
+  image and run its `make check`.
+
 ## Spad add-on libraries from a git branch
 
 For Spad code that lives in a repository and is still changing (for example
@@ -188,6 +251,7 @@ inside the container and installed under `~/fricas-dev/install/<name>`:
 
 ```bash
 docker exec fricas fricas-dev-build <name> --activate   # first run configures; later runs are incremental
+                                                        # add --aldor for Aldor support (slower)
 docker exec fricas fricas-variant                       # show the default and the builds
 ```
 
@@ -215,7 +279,8 @@ takes minutes and replaces `install/<name>`.
 
 A FriCAS check that supports a statement in a repository is a **recorded run**:
 
-1. The script lives in the repository (`src/<name>.input`, Spad in `src/<name>.spad`),
+1. The script lives in the repository (`src/<name>.input`, Spad in `src/<name>.spad`,
+   Aldor in `src/<name>.as`),
    not only in the chat.
 2. It uses FriCAS's own unit-test package (`unittest.spad`, used by FriCAS's test suite):
 

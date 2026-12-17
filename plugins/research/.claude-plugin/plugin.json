@@ -1,7 +1,7 @@
 {
   "name": "research",
   "description": "Research-repository workflow: derivation methodology, markdown-math PDFs, notebook companions, narrated slides, patch and PR delivery, repo scaffolding, Maple, SageMath, FriCAS and REDUCE computations, Lean proofs, meeting reviews from recordings",
-  "version": "0.8.0",
+  "version": "0.8.1",
   "author": {
     "name": "Bill Page"
   },
