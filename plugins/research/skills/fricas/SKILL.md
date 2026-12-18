@@ -14,12 +14,13 @@ with their own installation (`fricas -nosman < file.input`).
 
 | Where you are | How to run FriCAS |
 |---|---|
-| claude.ai chat started from the Claude desktop app on the server or the workstation | the tool `run_fricas(code, name, timeout, variant, output, spad, aldor)`, listed as `mcp__remote-devices__fricas__run_fricas` |
+| claude.ai chat started from the Claude desktop app on the server or the workstation | the tool `run_fricas(code, name, timeout, variant, output, spad, aldor, aldor_uses_spad)`, listed as `mcp__remote-devices__fricas__run_fricas` |
 | Claude Code session on the server | `~/maple-connector/run_fricas_container.sh DIR/STEM.input [timeout_seconds]` (runs `docker exec` locally) |
 | Claude Code session on another LAN machine (e.g. the workstation) | `~/maple-connector/run_fricas_ssh.sh DIR/STEM.input [timeout_seconds]` (ssh with key login to the server, as set in the runner, which runs `run_fricas_container.sh` there) |
 
-The runners take `FRICAS_VARIANT` (`release`, `dev` or a build name) and `FRICAS_OUTPUT`
-(`1d` or `2d`) from the environment, and send `DIR/STEM.as` (Aldor) and
+The runners take `FRICAS_VARIANT` (`release`, `dev` or a build name), `FRICAS_OUTPUT`
+(`1d` or `2d`) and `FRICAS_ALDOR_USES_SPAD` (`0` or `1`, see *Aldor code*) from the
+environment, and send `DIR/STEM.as` (Aldor) and
 `DIR/STEM.spad` along if they exist. They
 write `STEM.out` (cleaned output) and `STEM.log` (raw output) beside the script and exit
 with 0 (ok), 1 (FriCAS reported an error), 124 (timed out), 2 (usage) or 3 (container not
@@ -165,25 +166,150 @@ unbox b                       -- 7
 next 3                        -- 4
 ```
 
-Notes (FriCAS 1.4.0, Aldor `7814859a`):
+Notes (FriCAS 1.4.0 and the dev build, Aldor `7814859a`). The numbered problems are in
+`billpage/fricas-symbolic`, `docs/upstream/README.md`, section *Aldor*.
 - **Name the package for every operation from an Aldor package: `sq(3)$SqPk`,** inner
-  calls too. The interpreter finds such an operation neither by name nor with
+  calls too (problem 8). The interpreter finds such an operation neither by name nor with
   `)what op`, although the compile says the package is "explicitly exposed" (a Spad
   package is found). Operations of an Aldor domain are found when the domain is already
   known from an argument or a declared type; otherwise write `mkbox(7)$Box(Integer)`.
   Top-level functions need no qualification. If the library has an operation of the same
   name, an unqualified call silently uses that one, so check the `Type:`.
-- `)show` on an Aldor package stops the run with "key not in table".
+- `)show` stops the run with "key not in table" for an Aldor package and for an
+  instantiated Aldor domain (`)show Box Integer`); for an Aldor category it lists no
+  operations.
 - `import from T` makes the operations of `T` visible. The types in a function's own
   signature are imported automatically; `Rep`, and types used only in the body (say
   `List Integer`), are not ("There are no suitable meanings for the operator …"). Every
   function needs its return type.
-- Constructor names need no `)abbrev`.
-- **Order:** Spad code can use an Aldor domain compiled before it (so `aldor` and `spad`
-  work together), but Aldor code cannot use Spad code compiled in the same session, only
-  the library built into FriCAS ("No meaning for identifier").
+- Constructor names need no `)abbrev`. FriCAS derives one from the name (for a long name,
+  its first seven letters), and two constructors of one file can get the same one
+  (`FirstLongDomainName`, `FirstLongDomainType`); a comment line `+++ Abbrev: NAME`
+  before a constructor sets it.
 - A failed Aldor compile stops a run like any error. That is the runner's doing: in a
   bare FriCAS session the message is printed and the script carries on.
+
+**FriCAS types seen from Aldor.** Checked on the server (run
+`20261218-123024-skill-aldor-types`):
+
+```
+#include "fricas"
+
+Safe: with {
+    safeInv: Fraction Integer -> Fraction Integer;
+    swap: Record(a: Integer, b: Integer) -> Record(a: Integer, b: Integer);
+    third: List Integer -> Integer;
+} == add {
+    Q ==> Fraction Integer;
+    R ==> Record(a: Integer, b: Integer);
+    import from Integer, Q, R, List Integer;
+    import from Union(value1: Q, failed: Enumeration(failed));
+    safeInv(x: Q): Q == {
+        u := recip x;
+        u case failed => 0;
+        u.value1
+    }
+    swap(p: R): R == [p.b, p.a];
+    third(l: List Integer): Integer == l(3@Integer);
+}
+
+Cell(R: Ring): SetCategory with {
+    mk: R -> %;
+    get: % -> R;
+    if R has Field then half: % -> %;
+} == add {
+    Rep == R;
+    import from R;              -- not "import from Rep": see below
+    mk(r: R): % == per r;
+    get(c: %): R == rep c;
+    (a: %) = (b: %): Boolean == rep a = rep b;
+    coerce(c: %): OutputForm == (rep c)::OutputForm;
+    if R has Field then half(c: %): % == per(rep c / (1 + 1));
+}
+```
+
+`safeInv(2/3)$Safe` gives `3/2`, `safeInv(0)$Safe` gives `0`,
+`swap([1, 2]::Record(a : Integer, b : Integer))$Safe` gives `[a=2, b=1]`,
+`third([10, 20, 30])$Safe` gives `30`, and `half` of a `Cell Fraction Integer` holding
+3 gives `3/2`.
+- **Unions have tags in Aldor.** FriCAS's untagged `Union(A, B)` is
+  `Union(value1: A, value2: B)` there, and `Union(X, "failed")` (the result of `recip`,
+  `exquo`, `retractIfCan`, `particularSolution`, …) is
+  `Union(value1: X, failed: Enumeration(failed))`. Import the union type, and every
+  `Record` type, before using `case`, a field (`u.value1`, `p.b`) or `[…]`.
+- FriCAS's `elt` and `setelt!` are `apply` and `set!` in Aldor: `l(i)`, `v(i) := x`.
+- With `Integer` and `NonNegativeInteger` both imported, a literal is ambiguous
+  (`3*n`, "There are 2 meanings"): write `(3@Integer)*n`. Aldor has no coercion from
+  `NonNegativeInteger` to `Integer`.
+- A field taken straight after a package call parses wrongly (`f(x)$P.field`); bind the
+  result to a local first.
+- **`Rep == R` with `import from Rep` hides `R`'s conditional exports:** in the example,
+  `/` is then unknown inside `if R has Field` ("There are no suitable meanings for the
+  operator `/'", run `20261218-123031-skill-aldor-rep-trap`). Write `import from R`.
+- `char " "` needs `Character` imported; `space()$Character` needs nothing.
+
+**Aldor domains in FriCAS's algorithms.** An Aldor domain that satisfies a FriCAS
+category is a full citizen: polynomials, matrices, `gcd`, `determinant`, `inverse`,
+`solve` and `has` work over it (a `ZMod 7` declared a `Field`, Gaussian integers, a
+wrapper ring). Two traps:
+- A ring must define `(n: Integer) * (x: %): %` itself. FriCAS's default for it applies
+  only to groups that are not rings, but Aldor sees it without that condition, so the
+  domain compiles and the first polynomial over it stops with "Function:
+  ?*? : (Integer, %) -> % is missing from domain".
+- An Aldor `error` reaches FriCAS as an ordinary error and stops the run.
+
+**Aldor categories** need the dev build: in 1.4.0 loading a file that defines one stops
+with "The function BOOT::ASHARPMKAUTOLOADFUNCTOR is undefined" (problem 9; Bill's dev
+build has the fix, `f(3)$SquareMap` gives 9 there). Spad code cannot use an Aldor
+category ("… is not of type LIST"), only Aldor domains.
+
+**Do not:**
+- **Index a FriCAS `Matrix` from Aldor** (problem 10): `m(i, j)`, `qelt` and
+  `m(i, j) := v` stop with "… is not of type VECTOR". `row`, `column`, `determinant`,
+  `rank` and the rest work. Worse, a package with a `Matrix` parameter that Aldor
+  instantiates first (`LinearSystemMatrixPackage`) is shared with the interpreter and
+  then fails there too, for the rest of the session. The fix is on fricas-dev branch
+  `claude/upstream-aldor-matrix`, not yet in a dev build; until then keep matrix
+  algorithms on the Spad side, or call them from the interpreter before any Aldor code.
+- **`extend` a FriCAS domain** in your own file (problem 11): FriCAS then loads the file
+  as that domain (`Integer will be automatically loaded … from` your file) and the next
+  use recurses until the stack runs out. Put new operations in a package.
+
+**Order, and Spad code used from Aldor.** By default `aldor` is compiled before `spad`:
+Spad code can use the Aldor constructors, and Aldor code sees only the library built
+into FriCAS ("No meaning for identifier" for a Spad name). With `aldor_uses_spad=True`
+the order is reversed: `spad` is compiled first, the runner describes the constructors
+named in its `)abbrev` lines to Aldor (with FriCAS's own `makeAxExportForm`, the
+function that builds the interface) as `spadlib.ao`, and then compiles `aldor`, which
+must say so:
+
+```
+#include "fricas"
+#library SpadLib "spadlib.ao"
+import from SpadLib;
+
+UseSpad: with { six: Integer -> Integer } == add {
+    import from Integer, MySp;
+    six(n: Integer): Integer == 2 * triple n;     -- triple from the Spad package MySp
+}
+```
+
+Spad packages, domains with parameters and categories all work this way (an Aldor
+package can take a parameter of a Spad category). Then the Spad code cannot use the
+Aldor code. "Spad-to-Aldor bridge failed" means `aldor` rejected the description; a
+missing `#library` or `import` shows as "There are no suitable meanings" for the Spad
+operations. This parameter needs fricas-docker after PR `claude/aldor-spad-bridge`; if
+`run_fricas` does not list it, the server copy is older (say so, do not work around it).
+
+**Several Aldor files.** `)compile other.as` also leaves `other.ao` in the run's
+directory, and a file compiled after it can use it with `#library Other "other.ao"` and
+`import from Other;` (run `20261218-123114-skill-aldor-two-files`). A run sends only one
+`.as`; the script can write more with `)lisp (with-open-file …)` and `)compile` them in
+order. Do not compile them with `)system aldor …` instead: a failed `)system` command
+does not stop the run, and the plain `aldor` line lacks `-I $FRICAS/algebra`, so
+`#include "fricas"` fails there.
+
+**Builds and versions.**
 - A dev build has Aldor only if it was made with `--aldor`; otherwise the compile fails
   with "Could not open file `fricas'". An existing build must be remade with `--clean`:
   `fricas-dev-build <name> --aldor --clean` (a full rebuild, only on request).

@@ -181,6 +181,22 @@ bundled scripts had fallen behind their originals in `billpage/wpmw`:
   found); the rest (a Spad package's
   operations found unqualified, Spad code not visible to Aldor, when `import from` is
   needed) in the same versions in Claude's workspace.
+  Version 0.8.2 (2026-12-18, "Compute" project): the Aldor section rewritten after a survey
+  of Aldor in FriCAS (release and dev build, Aldor `7814859a`), and the
+  `aldor_uses_spad` parameter of `run_fricas` (`billpage/fricas-docker` branch
+  `claude/aldor-spad-bridge`). New examples run on the server: `20261218-123024-skill-aldor-types`
+  (unions, records, `apply`, conditional exports; release), `-123031-skill-aldor-rep-trap`
+  (`import from Rep` must fail; dev) and `-123114-skill-aldor-two-files` (`#library` of a
+  second file; release; it also showed that a plain `)system aldor` line fails and does not
+  stop the run). The survey runs behind the other notes, all on 2026-12-18: rings must
+  define `Integer *` (`-120507-aldor-full-C-field`, `-120523-aldor-full-C2-field`),
+  `)show` on an instantiated domain (`-120735-aldor-full-D2-categories`), `extend`
+  (`-120750-aldor-full-E-extend`), Spad and Aldor categories (`-120816`), Spad from Aldor
+  (`-120817`, and the bridge by hand in `-120957-aldor-full-G3-spad-bridge`), and `Matrix`
+  indexing (`-120414-aldor-matrix-index`, `-120243-lsmp-aldor-first`). The bridge example
+  and the categories through it were run in Claude's workspace through the MCP server,
+  since the server copy of the tool predates the parameter. The numbered problems are
+  those of `billpage/fricas-symbolic` `docs/upstream/README.md`.
 - `lean` was written on 2026-11-26 (version 0.6.0) in the claude.ai project "Compute",
   together with the `lean` container and the `run_lean`/`lean_build` tools
   (`billpage/lean-docker`, PRs #1–#3). Its statements about the tools come from that
