@@ -160,24 +160,28 @@ next(n: Integer): Integer == { import from Integer; n + 1 }
 ```
 
 ```
-sq(sq(3)$SqPk)$SqPk           -- 81; plain sq(3) is not found, see below
+sq(sq(3)$SqPk)$SqPk           -- 81; in the release plain sq(3) is not found, see below
 b : Box Integer := mkbox 7
 unbox b                       -- 7
 next 3                        -- 4
 ```
 
-Notes (FriCAS 1.4.0 and the dev build, Aldor `7814859a`). The numbered problems are in
-`billpage/fricas-symbolic`, `docs/upstream/README.md`, section *Aldor*.
-- **Name the package for every operation from an Aldor package: `sq(3)$SqPk`,** inner
-  calls too (problem 8). The interpreter finds such an operation neither by name nor with
-  `)what op`, although the compile says the package is "explicitly exposed" (a Spad
-  package is found). Operations of an Aldor domain are found when the domain is already
-  known from an argument or a declared type; otherwise write `mkbox(7)$Box(Integer)`.
-  Top-level functions need no qualification. If the library has an operation of the same
-  name, an unqualified call silently uses that one, so check the `Type:`.
-- `)show` stops the run with "key not in table" for an Aldor package and for an
-  instantiated Aldor domain (`)show Box Integer`); for an Aldor category it lists no
-  operations.
+Notes (Aldor `7814859a`). The numbered problems are in `billpage/fricas-symbolic`,
+`docs/upstream/README.md`, section *Aldor*. Problems 4, 8, 9, 10 and 12 are fixed upstream
+(fricas/fricas #255–#259, December 2026) and in the dev build of `dev` from 2026-12-21
+(`43d0d8e`) on; the 1.4.0 release still has all of them.
+- **In the release, name the package for every operation from an Aldor package:
+  `sq(3)$SqPk`,** inner calls too (problem 8). The interpreter finds such an operation
+  neither by name nor with `)what op`, although the compile says the package is
+  "explicitly exposed" (a Spad package is found). Operations of an Aldor domain are found
+  when the domain is already known from an argument or a declared type; otherwise write
+  `mkbox(7)$Box(Integer)`. Top-level functions need no qualification. On the dev build
+  `sq(sq 3)`, `mkbox 7` (into a declared `Box Integer`) and `)what op sq` work. Either way,
+  if the library has an operation of the same name, an unqualified call silently uses
+  that one, so check the `Type:`.
+- In the release, `)show` stops the run with "key not in table" for an Aldor package and
+  for an instantiated Aldor domain (`)show Box Integer`); on the dev build it lists their
+  operations. For an Aldor category it lists no operations on either.
 - `import from T` makes the operations of `T` visible. The types in a function's own
   signature are imported automatically; `Rep`, and types used only in the body (say
   `List Integer`), are not ("There are no suitable meanings for the operator …"). Every
@@ -259,18 +263,19 @@ wrapper ring). Two traps:
 - An Aldor `error` reaches FriCAS as an ordinary error and stops the run.
 
 **Aldor categories** need the dev build: in 1.4.0 loading a file that defines one stops
-with "The function BOOT::ASHARPMKAUTOLOADFUNCTOR is undefined" (problem 9; Bill's dev
-build has the fix, `f(3)$SquareMap` gives 9 there). Spad code cannot use an Aldor
-category ("… is not of type LIST"), only Aldor domains.
+with "The function BOOT::ASHARPMKAUTOLOADFUNCTOR is undefined" (problem 9). On the dev
+build `f 3` gives 9 for `SquareMap: MapCategory` and `SquareMap has MapCategory` is
+`true`. Spad code cannot use an Aldor category, on the dev build either: compiling
+`UseCat(M : MapCategory)` stops with "… is not of type LIST". Spad can use Aldor domains.
 
 **Do not:**
-- **Index a FriCAS `Matrix` from Aldor** (problem 10): `m(i, j)`, `qelt` and
-  `m(i, j) := v` stop with "… is not of type VECTOR". `row`, `column`, `determinant`,
-  `rank` and the rest work. Worse, a package with a `Matrix` parameter that Aldor
-  instantiates first (`LinearSystemMatrixPackage`) is shared with the interpreter and
-  then fails there too, for the rest of the session. The fix is on fricas-dev branch
-  `claude/upstream-aldor-matrix`, not yet in a dev build; until then keep matrix
-  algorithms on the Spad side, or call them from the interpreter before any Aldor code.
+- **Index a FriCAS `Matrix` from Aldor in the release** (problem 10): `m(i, j)`, `qelt`
+  and `m(i, j) := v` stop with "… is not of type VECTOR". `row`, `column`,
+  `determinant`, `rank` and the rest work. Worse, a package with a `Matrix` parameter
+  that Aldor instantiates first (`LinearSystemMatrixPackage`) is shared with the
+  interpreter and then fails there too, for the rest of the session. In the release keep
+  matrix algorithms on the Spad side, or call them from the interpreter before any Aldor
+  code; on the dev build indexing works.
 - **`extend` a FriCAS domain** in your own file (problem 11): FriCAS then loads the file
   as that domain (`Integer will be automatically loaded … from` your file) and the next
   use recurses until the stack runs out. Put new operations in a package.
@@ -307,7 +312,9 @@ directory, and a file compiled after it can use it with `#library Other "other.a
 `.as`; the script can write more with `)lisp (with-open-file …)` and `)compile` them in
 order. Do not compile them with `)system aldor …` instead: a failed `)system` command
 does not stop the run, and the plain `aldor` line lacks `-I $FRICAS/algebra`, so
-`#include "fricas"` fails there.
+`#include "fricas"` fails there. `)lib name` loads `name.asy`; with only `name.ao`
+present it stops in the release with "The function BOOT::OBEY is undefined" (problem 12),
+while the dev build compiles the `.ao` first and loads it.
 
 **Builds and versions.**
 - A dev build has Aldor only if it was made with `--aldor`; otherwise the compile fails
@@ -357,7 +364,9 @@ needed for any change to it. One cycle is two runs:
    print to InputForm as `(error "Bad value")`, and declaring a variable of such a type
    fails ("The index 3 is too large…"). The second `)lib` recomputes the COSIGs with
    every category known. A session that `)compile`d the file itself is not affected, and
-   neither is a full FriCAS build.
+   neither is a full FriCAS build. Since fricas/fricas #257 (in the dev build from
+   2026-12-21) the compiler stores the COSIG in `index.KAF`, so a library compiled *and*
+   loaded by the dev build needs one `)lib`; a library compiled by 1.4.0 still needs two.
 
 Then record the commit, both run names and the `statistics()` summary in the pull
 request or note. Add the file to the build (`src/algebra/Makefile.in`,
@@ -380,6 +389,11 @@ docker exec fricas fricas-dev-build <name> --activate   # first run configures; 
                                                         # add --aldor for Aldor support (slower)
 docker exec fricas fricas-variant                       # show the default and the builds
 ```
+
+`fricas-dev-build` builds the checkout in `~/fricas-dev/src/fricas`, not GitHub's
+branch: after a pull request is merged on GitHub, run `git -C ~/fricas-dev/src/fricas pull
+--ff-only` on the server first. After a merge of upstream `master` or any change to the
+algebra, rebuild with `--clean`; an incremental build compiles against the old databases.
 
 `variant="dev"` runs the build that `install/current` points to (set by `--activate`);
 `variant="<name>"` runs a specific build. A variant that has not been built returns exit

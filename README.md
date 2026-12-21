@@ -197,6 +197,18 @@ bundled scripts had fallen behind their originals in `billpage/wpmw`:
   and the categories through it were run in Claude's workspace through the MCP server,
   since the server copy of the tool predates the parameter. The numbered problems are
   those of `billpage/fricas-symbolic` `docs/upstream/README.md`.
+  Version 0.8.3 (2026-12-21, FriCAS project): problems 4, 8, 9, 10 and 12 are fixed
+  upstream (fricas/fricas #255–#259) and in the dev build of fricas-dev `dev` at
+  `43d0d8e`, so the Aldor notes now say which behaviour is the release's and which the dev
+  build's: unqualified Aldor operations, `)what op` and `)show` work on the dev build
+  (`)show` of a category still lists nothing), categories need no qualification, `Matrix`
+  indexing works, `)lib` of a `.ao` alone works, and a library compiled and loaded by the
+  dev build needs one `)lib`. Spad still cannot use an Aldor category. Also: pull the
+  server's clone before `fricas-dev-build`, and use `--clean` after merging upstream or
+  changing algebra. Runs on the server with `variant="dev"`, all 2026-12-21:
+  `20261221-125325-skill-aldor-dev-recheck`, `-125330-skill-spad-uses-aldor-cat-dev`,
+  `-125336-skill-libdir-compile-dev`, `-125339-skill-libdir-once-dev`,
+  `-125052-devel-verify-pr14`.
 - `lean` was written on 2026-11-26 (version 0.6.0) in the claude.ai project "Compute",
   together with the `lean` container and the `run_lean`/`lean_build` tools
   (`billpage/lean-docker`, PRs #1–#3). Its statements about the tools come from that
