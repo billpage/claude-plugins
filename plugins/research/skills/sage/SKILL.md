@@ -39,6 +39,10 @@ the server (`docker ps` there; restarting it is for the user, with `docker start
 the workstation, ssh to the server failed (the runner uses `-o BatchMode=yes`, so it needs key login and
 never prompts). Never start a second container.
 
+**Plain Python, C, CUDA or a run longer than 30 minutes?** The same container serves the
+`run_python` and job tools; see the `server-compute` skill. Do not put NumPy or CuPy loops in a
+`.sage` script: the preparser turns `0.1` and `2` into Sage objects, which are slow there.
+
 ## What a run returns
 
 - **status:** `ok` · `Sage raised an error` · `timed out after Ns` · `container not reachable` (exit code 3)

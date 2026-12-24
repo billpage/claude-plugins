@@ -1,7 +1,7 @@
 # claude-plugins
 
 Bill Page's Claude skills, kept under version control. One marketplace
-(`billpage-plugins`) with one plugin (`research`) holding twelve skills.
+(`billpage-plugins`) with one plugin (`research`) holding thirteen skills.
 The skills were written with Claude and reviewed by Bill Page (see
 [AI collaboration and authorship](#ai-collaboration-and-authorship)); code and
 skills are MIT-licensed, this README and `AI-USE.md` CC BY-SA 4.0 (see
@@ -29,6 +29,7 @@ tools/check_catalogue.py            checks this README and the manifests against
 | `fricas` | Run FriCAS 1.4.0 (SBCL 2.6.10) in its container on the server (local `run_fricas` tool in desktop-app chats, or the runner scripts); release and dev builds; Spad and Aldor compilation; error and output semantics; record-keeping with FriCAS's unit-test package. |
 | `reduce` | Install and run REDUCE (2026-03-08 snapshot) in the current workspace with the bundled runner, no container; errors that REDUCE hides made visible; EXCALC, gamma-matrix and noncommuting-operator notes; record-keeping. |
 | `lean` | Check Lean 4.36.0 proofs with Mathlib v4.36.0 in its container on the server (local `run_lean` and `lean_build` tools in desktop-app chats, or the runner scripts); repositories with a `lean/` project built from pushed branches; pins; `sorry` and `#print axioms` rules for recorded results. |
+| `server-compute` | Run plain Python, C and CUDA on the server (local `run_python` and job tools in desktop-app chats, or the runner scripts), including background jobs of many hours; choosing between vectorised C and the GPU; recording a run. |
 | `meeting-screen-review` | Review a recorded meeting from its video and transcript: recover the scrolled document or the slides on the shared screen, align them with who said what, check the math, write the review as markdown and PDF. |
 
 ## Where things are
@@ -63,7 +64,7 @@ claude plugin validate .                                 # after every edit
 ## Updating the server copies
 
 The server and the workstation keep their own copies of some skills under `~/.claude/skills/<name>/`
-(currently `maple`, `sage`, `fricas` and `lean`). After merging a change to one of those skills,
+(currently `maple`, `sage`, `fricas`, `lean` and `server-compute`). After merging a change to one of those skills,
 run this on each machine, with `SKILL` set to the skill's name:
 
 ```bash
@@ -267,3 +268,12 @@ bundled scripts had fallen behind their originals in `billpage/wpmw`:
   aarch64 build (checksum recorded only) and a CI run. The package list is from the
   manual's table of contents; apart from the packages named above, groebner, defint and
   rlfi were used in a small example, and the others were only loaded.
+- `server-compute` was written on 2026-12-24 (version 0.9.0) in the claude.ai project "Compute",
+  together with the GPU version of the `sage` container and the `run_python` and job tools
+  (that project's `claude/sage-docker/`). The timings are from the server that day: the GPU
+  column from the container's own test program (`make trial`), the CPU columns from run
+  `20261224-111336-cpu-simd-vs-gpu`, the NumPy scaling from `20261224-102412-cpu-scaling-probe`;
+  single short runs. The tools' behaviour (states, limits, queue, restart, out of memory) was tested in
+  Claude's workspace with the real image, locally and over ssh, 41 checks each, without a GPU;
+  not yet from a chat on the server. The same version points to the skill from `sage` and
+  `physics-research-methodology`.

@@ -8,7 +8,7 @@
     {
       "name": "research",
       "source": "./plugins/research",
-      "description": "Research-repository workflow: derivation methodology, markdown-math PDFs, notebook companions, narrated slides, patch and PR delivery, repo scaffolding, Maple, SageMath, FriCAS and REDUCE computations, Lean proofs, meeting reviews from recordings"
+      "description": "Research-repository workflow: derivation methodology, markdown-math PDFs, notebook companions, narrated slides, patch and PR delivery, repo scaffolding, Maple, SageMath, FriCAS and REDUCE computations, Lean proofs, Python/C/CUDA runs on a server, meeting reviews from recordings"
     }
   ]
 }

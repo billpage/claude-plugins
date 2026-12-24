@@ -140,11 +140,16 @@ notebooks in the Claude Project; no fixed documentation structure.
 - Drop version suffixes from filenames (`_v2`, `_v3`, `_second_half`)
   -- git already tracks revisions, and a stray version suffix in a
   filename is a sign this convention hasn't been adopted yet.
-- Long runs go to Kaggle batch kernels driven from the sandbox (next
-  section), once the repo is public and scripts write through
+- Long runs go to the user's server (skill `server-compute`) when the
+  chat can reach it, otherwise to Kaggle batch kernels driven from the
+  sandbox (next section), once the repo is public and scripts write through
   `output_path`.
 
 ### Long numerical runs: Kaggle batch kernels via the API
+
+First choice, when the chat has the `run_python` and `submit_job` tools:
+the user's server, with 6 cores and a GPU (skill `server-compute`). Use
+Kaggle when the server cannot be reached or is busy, or for a stronger GPU.
 
 Use for anything longer than about ten minutes in the sandbox, and for
 sweeps over seeds or parameters. The sandbox has few cores; a Kaggle
