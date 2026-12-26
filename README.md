@@ -275,5 +275,8 @@ bundled scripts had fallen behind their originals in `billpage/wpmw`:
   `20261224-111336-cpu-simd-vs-gpu`, the NumPy scaling from `20261224-102412-cpu-scaling-probe`;
   single short runs. The tools' behaviour (states, limits, queue, restart, out of memory) was tested in
   Claude's workspace with the real image, locally and over ssh, 41 checks each, without a GPU;
-  not yet from a chat on the server. The same version points to the skill from `sage` and
+  then from a chat on the workstation the same evening, with the GPU (runs `20261224-222853-accept-env` to
+  `-223037-accept-after`; out of memory and a container restart were not repeated on the server). The same version points to the skill from `sage` and
   `physics-research-methodology`.
+  Version 0.9.1 (2026-12-25): the skill names `billpage/sage-docker` (PR #1, `b30dc2e`) as the
+  source of the image and the tools, and this entry records the test from a chat.

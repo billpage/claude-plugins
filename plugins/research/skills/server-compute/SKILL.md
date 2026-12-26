@@ -113,6 +113,6 @@ as printed. The directory on the server is a working copy, not the record.
 ## Care with the server
 
 Keep to the run's own directory. Do not install packages or change files elsewhere in the container:
-such changes are lost when it is replaced. The image is built from the Compute project's
-`claude/sage-docker/`; propose additions there. Do not delete old runs unless the user asks;
+such changes are lost when it is replaced. The image and the tools come from
+`billpage/sage-docker`; propose additions there, on a `claude/` branch. Do not delete old runs unless the user asks;
 tell them if `job_status()` shows that the total is large.
