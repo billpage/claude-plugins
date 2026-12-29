@@ -15,9 +15,10 @@ The script is `scripts/md_to_pdf.py` in this skill, and the same file is
 truth: when either is improved, port the change to the other.
 
 The bundled copy is byte-identical to wpmw's `src/md_to_pdf.py` at commit
-`4128ad9` (2026-10-29), compared on 2026-10-31. Repositories scaffolded from
-wpmw (for example `billpage/oziewicz`) carry a copy that differs only in the
-import line for their own output-path helper.
+`72bf577` (2026-12-29), compared the same day. Repositories scaffolded from
+wpmw (for example `billpage/oziewicz`) carry their own copy, with a different
+import line for their output-path helper. It is only as new as the day it was
+copied or last updated, so check it as in step 2 below.
 
 ## Why this needs its own approach
 
@@ -111,15 +112,16 @@ broken a real render in `billpage/wpmw`:
    Check before using one:
 
    ```bash
-   grep -c 'def separate_lists' md_to_pdf.py          # 1 = current version
+   grep -c 'def has_contents' md_to_pdf.py            # 1 = current version
    grep -c '_BACKTICK_DOLLAR = .*re.DOTALL' md_to_pdf.py  # must be 1
    ```
 
    Never use a copy without the `re.DOTALL` backtick pattern: it leaves
    wrapped `` $`...`$ `` spans untypeset. A copy without `separate_lists`
    is older but safe; it just lacks the list, mermaid, image-map, glyph and
-   control-character repairs. If two copies differ, use the newer and tell
-   the user they have drifted.
+   control-character repairs. A copy without `has_contents` always generates a
+   table of contents, and links between sections are dead in its PDFs. If two
+   copies differ, use the newer and tell the user they have drifted.
 
 3. **Run it:**
 
@@ -132,7 +134,9 @@ broken a real render in `billpage/wpmw`:
 
    Options:
    - `--image-map PREFIX=DIR` (repeatable) rewrites image URLs.
-   - `--no-toc` omits the table of contents.
+   - By default a table of contents is generated only if the document has no
+     list of contents of its own (a list of links to its sections, as notes
+     in wpmw have). `--toc` generates one in any case, `--no-toc` never does.
    - `--no-mermaid` leaves ```` ```mermaid ```` blocks as code.
    - `--allow-control-chars` renders despite the pre-flight report.
      Only use this when the user has said so.
