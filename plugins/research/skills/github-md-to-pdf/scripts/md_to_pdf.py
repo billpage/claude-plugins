@@ -62,6 +62,9 @@ Other GitHub-versus-Pandoc differences
   means nothing in a PDF.  If the source is in a clone of a GitHub repository,
   such links are written out as links to the file on GitHub, on the
   repository's default branch.  A link to a file that is not there is reported.
+- Long lines of code.  GitHub scrolls a wide code block; on a page the line runs
+  off the edge.  Lines over 88 characters are broken at a space, and go on
+  indented on the next line.
 - Images.  ``--image-map PREFIX=DIR`` points image URLs starting with PREFIX
   at local files -- for figures on a branch not yet pushed, or no network.
 - Strikethrough.  Pandoc's template loads ``soul`` and emits ``\st{...}``,
@@ -121,6 +124,7 @@ import shutil
 import subprocess
 import sys
 import tempfile
+import textwrap
 from urllib.parse import quote, unquote
 
 try:  # inside the wpmw repository: default output goes through output_path()
@@ -464,6 +468,33 @@ def post_check(pdf: str, src_text: str = "", latex_fences: bool = False) -> list
     return out[:10]
 
 
+_FENCE_LINE = re.compile(r"^([ \t>]*)(```+|~~~+)")
+CODE_WIDTH = 88
+
+
+def wrap_code(text: str, width: int = CODE_WIDTH) -> str:
+    """Break the lines of fenced code blocks that are too long for the page.
+    The rest of a line goes on six spaces to the right of its indentation."""
+    out, fence = [], None                       # fence: (prefix, marker) of the open block
+    for line in text.split("\n"):
+        m = _FENCE_LINE.match(line)
+        if fence is None:
+            if m:
+                fence = m.groups()
+        elif m and m[2].startswith(fence[1]) and not line[m.end():].strip():
+            fence = None
+        elif len(line) > width:
+            prefix = fence[0] if line.startswith(fence[0]) else ""
+            body = line[len(prefix):]
+            indent = " " * min(len(body) - len(body.lstrip()) + 6, width // 2)
+            out += [prefix + part for part in textwrap.wrap(
+                body, width - len(prefix), subsequent_indent=indent, drop_whitespace=True,
+                replace_whitespace=False, expand_tabs=False, break_on_hyphens=False)]
+            continue
+        out.append(line)
+    return "\n".join(out)
+
+
 def prepare(text: str, workdir: str, image_map=(), mermaid: bool = True,
             latex_fences: bool = False) -> str:
     """All source-to-Pandoc rewriting, in order."""
@@ -472,7 +503,7 @@ def prepare(text: str, workdir: str, image_map=(), mermaid: bool = True,
     text = map_images(text, list(image_map))
     text = separate_lists(text)
     text = convert_math_delimiters(text, latex_fences)
-    return escape_literal_brackets(text)
+    return wrap_code(escape_literal_brackets(text))
 
 
 _CODE_FENCE = re.compile(r"^([ \t>]*)(```+|~~~+)[^\n]*\n.*?^\1\2[ \t]*$",
