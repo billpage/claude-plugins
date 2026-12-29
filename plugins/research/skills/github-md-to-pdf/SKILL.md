@@ -15,7 +15,7 @@ The script is `scripts/md_to_pdf.py` in this skill, and the same file is
 truth: when either is improved, port the change to the other.
 
 The bundled copy is byte-identical to wpmw's `src/md_to_pdf.py` at commit
-`52f495c` (2026-12-29), compared the same day. Repositories scaffolded from
+`f202fd7` (2026-12-29), compared the same day. Repositories scaffolded from
 wpmw (for example `billpage/oziewicz`) carry their own copy, with a different
 import line for their output-path helper. It is only as new as the day it was
 copied or last updated, so check it as in step 2 below.
@@ -71,6 +71,9 @@ broken a real render in `billpage/wpmw`:
   repository, the script writes such links out as links to the file on GitHub,
   on the default branch, and reports links to files that do not exist. For a
   file outside a clone it can only warn, so render from the clone.
+- **Long lines of code.** GitHub scrolls a wide code block; on a page the line
+  runs off the edge, without any warning. The script breaks lines over 88
+  characters and continues them with an indent.
 - **Images.** Relative paths must resolve against the document's own folder,
   not the working directory. Figures may also live on a branch that is not
   pushed yet, or the sandbox may have no network. In both cases Pandoc only
@@ -117,7 +120,7 @@ broken a real render in `billpage/wpmw`:
    Check before using one:
 
    ```bash
-   grep -c 'def link_to_repository' md_to_pdf.py      # 1 = current version
+   grep -c 'def wrap_code' md_to_pdf.py               # 1 = current version
    grep -c '_BACKTICK_DOLLAR = .*re.DOTALL' md_to_pdf.py  # must be 1
    ```
 
@@ -126,7 +129,8 @@ broken a real render in `billpage/wpmw`:
    is older but safe; it just lacks the list, mermaid, image-map, glyph and
    control-character repairs. A copy without `has_contents` always generates a
    table of contents, and links between sections are dead in its PDFs. A copy without
-   `link_to_repository` leaves relative links to other files dead. If two
+   `link_to_repository` leaves relative links to other files dead, and one
+   without `wrap_code` lets long lines of code run off the page. If two
    copies differ, use the newer and tell the user they have drifted.
 
 3. **Run it:**
