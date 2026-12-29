@@ -58,6 +58,10 @@ Other GitHub-versus-Pandoc differences
 - Links to sections.  Pandoc would name the section ``## 3. The rule`` as
   ``the-rule`` where GitHub has ``3-the-rule``, so links within a document
   would be dead in the PDF.  ``gfm_auto_identifiers`` gives GitHub's names.
+- Links to other files.  ``[...](../analysis/x.md#s)`` works on GitHub and
+  means nothing in a PDF.  If the source is in a clone of a GitHub repository,
+  such links are written out as links to the file on GitHub, on the
+  repository's default branch.  A link to a file that is not there is reported.
 - Images.  ``--image-map PREFIX=DIR`` points image URLs starting with PREFIX
   at local files -- for figures on a branch not yet pushed, or no network.
 - Strikethrough.  Pandoc's template loads ``soul`` and emits ``\st{...}``,
@@ -117,6 +121,7 @@ import shutil
 import subprocess
 import sys
 import tempfile
+from urllib.parse import quote, unquote
 
 try:  # inside the wpmw repository: default output goes through output_path()
     sys.path.insert(0, os.path.dirname(os.path.abspath(__file__)))
@@ -493,6 +498,70 @@ def has_contents(text: str) -> bool:
     return False
 
 
+def _git(folder: str, *args: str) -> str:
+    r = subprocess.run(["git", "-C", folder, *args], capture_output=True, text=True)
+    return r.stdout.strip() if r.returncode == 0 else ""
+
+
+def github_repo(src_path: str) -> tuple[str, str, str] | None:
+    """(root folder, https://github.com/OWNER/REPO, default branch) of the clone
+    that holds ``src_path``, or None if there is none."""
+    folder = os.path.dirname(os.path.realpath(src_path))
+    try:
+        root, remote = _git(folder, "rev-parse", "--show-toplevel"), _git(folder, "remote", "get-url", "origin")
+    except FileNotFoundError:            # no git
+        return None
+    m = re.search(r"github\.com[:/]([\w.-]+)/([\w.-]+?)(?:\.git)?/?$", remote)
+    if not (root and m):
+        return None
+    head = _git(folder, "symbolic-ref", "--short", "refs/remotes/origin/HEAD")
+    return root, f"https://github.com/{m[1]}/{m[2]}", head.partition("/")[2] or "main"
+
+
+def link_to_repository(ast, src_path: str) -> list[str]:
+    """Replace, in a Pandoc JSON document, every relative link to a file by a
+    link to that file on GitHub.  Links within the document, URLs and images
+    are left alone.  Returns the links that have no file, or could not be
+    replaced."""
+    repo, bad = github_repo(src_path), []
+    folder = os.path.dirname(os.path.realpath(src_path))
+
+    def visit(node):
+        if isinstance(node, list):
+            for n in node:
+                visit(n)
+        elif isinstance(node, dict):
+            if node.get("t") == "Link":
+                target = node["c"][2]
+                target[0] = replace(target[0])
+            for n in node.values():
+                visit(n)
+
+    def replace(url: str) -> str:
+        if not url or re.match(r"[A-Za-z][A-Za-z0-9+.-]*:|//|#", url):
+            return url
+        if repo is None:
+            bad.append(url)
+            return url
+        root, base, branch = repo
+        path, hash_, section = url.partition("#")
+        path = unquote(path)
+        full = os.path.normpath(os.path.join(root, path.lstrip("/")) if path.startswith("/")
+                                else os.path.join(folder, path))
+        rel = os.path.relpath(full, root)
+        if rel.startswith(".."):
+            bad.append(url)
+            return url
+        if not os.path.exists(full):
+            bad.append(url)
+        kind = "tree" if os.path.isdir(full) else "blob"
+        tail = "" if rel == "." else "/" + quote(rel.replace(os.sep, "/"))
+        return f"{base}/{kind}/{branch}{tail}{hash_}{section}"
+
+    visit(ast["blocks"])
+    return bad
+
+
 def render_pdf(src_path: str, dst_path: str, timeout: int = 180, image_map=(),
                toc: bool | None = None, mermaid: bool = True,
                allow_control_chars: bool = False, latex_fences: bool = False) -> None:
@@ -519,9 +588,18 @@ def render_pdf(src_path: str, dst_path: str, timeout: int = 180, image_map=(),
             f.write(prepped)
         with open(header_path, "w", encoding="utf-8") as f:
             f.write(_HEADER_INCLUDES)
+        ast_path = os.path.join(td, "prepped.json")
+        subprocess.run(["pandoc", md_path, "-o", ast_path, "-t", "json",
+                        "-f", "markdown+tex_math_single_backslash+gfm_auto_identifiers"],
+                       check=True, timeout=timeout)
+        with open(ast_path, encoding="utf-8") as f:
+            ast = json.load(f)
+        for url in link_to_repository(ast, src_path):
+            print(f"WARNING: link with no file in a GitHub repository: {url}", file=sys.stderr)
+        with open(ast_path, "w", encoding="utf-8") as f:
+            json.dump(ast, f)
         cmd = [
-            "pandoc", md_path, "-o", dst_path,
-            "-f", "markdown+tex_math_single_backslash+gfm_auto_identifiers",
+            "pandoc", ast_path, "-o", dst_path, "-f", "json",
             "--pdf-engine=xelatex",
             "-V", "mainfont=DejaVu Serif",
             "-V", "monofont=DejaVu Sans Mono",
