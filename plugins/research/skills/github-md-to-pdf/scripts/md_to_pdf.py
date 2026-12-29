@@ -51,6 +51,13 @@ Other GitHub-versus-Pandoc differences
   (``mmdc``, or ``npx -p @mermaid-js/mermaid-cli``), pointing Puppeteer at a
   local Chromium.  If that fails the block stays as code, with a warning.
   ``--no-mermaid`` skips the attempt.
+- Contents.  A document that carries its own list of contents (a list of links
+  to its own sections) is rendered with that list only.  Otherwise Pandoc
+  generates one, with page numbers.  ``--toc`` generates one in any case and
+  ``--no-toc`` never does.
+- Links to sections.  Pandoc would name the section ``## 3. The rule`` as
+  ``the-rule`` where GitHub has ``3-the-rule``, so links within a document
+  would be dead in the PDF.  ``gfm_auto_identifiers`` gives GitHub's names.
 - Images.  ``--image-map PREFIX=DIR`` points image URLs starting with PREFIX
   at local files -- for figures on a branch not yet pushed, or no network.
 - Strikethrough.  Pandoc's template loads ``soul`` and emits ``\st{...}``,
@@ -125,6 +132,10 @@ _HEADER_INCLUDES = r"""
 \usepackage[normalem]{ulem}
 \let\st\sout
 \usepackage{amssymb}
+% Figures stay where the source puts them. A floating figure on the same page as a
+% longtable makes LaTeX misjudge the page length, and text runs off the bottom.
+\usepackage{float}
+\floatplacement{figure}{H}
 \IfFileExists{newunicodechar.sty}{%
   \usepackage{newunicodechar}%
   \newunicodechar{✓}{\ensuremath{\checkmark}}%
@@ -459,11 +470,36 @@ def prepare(text: str, workdir: str, image_map=(), mermaid: bool = True,
     return escape_literal_brackets(text)
 
 
+_CODE_FENCE = re.compile(r"^([ \t>]*)(```+|~~~+)[^\n]*\n.*?^\1\2[ \t]*$",
+                         re.DOTALL | re.MULTILINE)
+_CONTENTS_ITEM = re.compile(r"^(?:[-*+]|\d+[.)])\s+\[.+?\]\(#[^)\s]+\)")
+
+
+def has_contents(text: str) -> bool:
+    """Whether the document carries its own contents: a run of at least three
+    top-level list items that each start with a link to a section of the same
+    document, and at least half as many as there are ``##`` headings.  (So a
+    short list of cross-references in a long document does not count.)"""
+    text = _CODE_FENCE.sub("", text)
+    need = max(3, len(re.findall(r"^## ", text, re.MULTILINE)) / 2)
+    run = 0
+    for line in text.split("\n"):
+        if _CONTENTS_ITEM.match(line):
+            run += 1
+            if run >= need:
+                return True
+        elif line.strip() and not line[0].isspace():  # wrapped, nested or blank: same list
+            run = 0
+    return False
+
+
 def render_pdf(src_path: str, dst_path: str, timeout: int = 180, image_map=(),
-               toc: bool = True, mermaid: bool = True,
+               toc: bool | None = None, mermaid: bool = True,
                allow_control_chars: bool = False, latex_fences: bool = False) -> None:
     """Convert ``src_path`` (GitHub-flavoured math markdown) to a PDF at
-    ``dst_path``.  Exits 2 if the pre-flight finds control characters."""
+    ``dst_path``.  ``toc``: generate a table of contents; ``None`` means only if
+    the document has none of its own.  Exits 2 if the pre-flight finds control
+    characters."""
     with open(src_path, encoding="utf-8") as f:
         text = f.read()
     bad = find_control_chars(text)
@@ -485,7 +521,7 @@ def render_pdf(src_path: str, dst_path: str, timeout: int = 180, image_map=(),
             f.write(_HEADER_INCLUDES)
         cmd = [
             "pandoc", md_path, "-o", dst_path,
-            "-f", "markdown+tex_math_single_backslash",
+            "-f", "markdown+tex_math_single_backslash+gfm_auto_identifiers",
             "--pdf-engine=xelatex",
             "-V", "mainfont=DejaVu Serif",
             "-V", "monofont=DejaVu Sans Mono",
@@ -494,7 +530,7 @@ def render_pdf(src_path: str, dst_path: str, timeout: int = 180, image_map=(),
             "-H", header_path,
             "--resource-path", os.path.dirname(os.path.abspath(src_path)),
         ]
-        if toc:
+        if toc or (toc is None and not has_contents(text)):
             cmd.append("--toc")
         r = subprocess.run(cmd, capture_output=True, text=True, timeout=timeout)
         for l in r.stderr.splitlines():
@@ -523,7 +559,12 @@ def main() -> None:
     parser.add_argument("--image-map", action="append", default=[], metavar="PREFIX=DIR",
                         help="rewrite image URLs starting with PREFIX to files in DIR "
                              "(repeatable)")
-    parser.add_argument("--no-toc", action="store_true", help="omit the table of contents")
+    contents = parser.add_mutually_exclusive_group()
+    contents.add_argument("--toc", action="store_true", default=None,
+                          help="generate a table of contents (default: only if the document "
+                               "has no list of contents of its own)")
+    contents.add_argument("--no-toc", dest="toc", action="store_false",
+                          help="never generate a table of contents")
     parser.add_argument("--no-mermaid", action="store_true",
                         help="leave ```mermaid blocks as code")
     parser.add_argument("--allow-control-chars", action="store_true",
@@ -542,7 +583,7 @@ def main() -> None:
     else:
         dst = os.path.splitext(args.input)[0] + ".pdf"
 
-    render_pdf(args.input, dst, image_map=maps, toc=not args.no_toc,
+    render_pdf(args.input, dst, image_map=maps, toc=args.toc,
                mermaid=not args.no_mermaid,
                allow_control_chars=args.allow_control_chars,
                latex_fences=args.latex_fences)
